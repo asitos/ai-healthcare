@@ -95,7 +95,7 @@ async function requestProvider(
   if (provider === "gemini") {
     const key = process.env.GEMINI_API_KEY;
     if (!key) throw new Error("GEMINI_API_KEY is required for the Gemini provider");
-    endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model || "gemini-2.0-flash"}:generateContent?key=${encodeURIComponent(key)}`;
+    endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model || "gemini-3.1-flash-lite"}:generateContent?key=${encodeURIComponent(key)}`;
     headers = { "Content-Type": "application/json" };
     body = {
       systemInstruction: { parts: [{ text: system }] },
