@@ -31,6 +31,30 @@ To try a hosted model, copy `.env.example` to `.env.local` and set
 `.env.local`. When a hosted provider is configured, symptom and report text sent
 for assistance is processed by that provider; review its data-handling terms.
 
+### Optional Google Cloud voice (STT + TTS)
+
+The floating assistant works with built-in browser speech by default. To enable
+Google Cloud speech as an opt-in alternative:
+
+1. Create a Google Cloud project and enable **Cloud Speech-to-Text API** and
+   **Cloud Text-to-Speech API**.
+2. Configure billing, then create an API key restricted to those two APIs (and
+   to your server IPs when your hosting setup supports it).
+3. Add `GOOGLE_CLOUD_SPEECH_API_KEY=...` to `.env.local`. Keep it server-side:
+   never add a `NEXT_PUBLIC_` prefix or put it in client code.
+4. Restart `npm run dev`, open the floating assistant, and select the Google
+   Cloud voice consent checkbox. Recording stops at 30 seconds; recognized text
+   is placed in the input for review before sending.
+
+The integration uses Google Speech-to-Text V1 with `en-IN`/`hi-IN`, and
+`en-IN-Standard-A` / `hi-IN-Standard-A` for TTS. Google's current pricing pages
+list up to **60 minutes/month** free for Speech-to-Text and **4 million
+characters/month** for Standard TTS voices. TTS requires billing to be enabled;
+usage above free allowances is billable. Free quotas and pricing can change:
+configure API quotas and billing alerts in Google Cloud, and review the current
+[STT pricing](https://cloud.google.com/speech-to-text/pricing) and
+[TTS pricing](https://cloud.google.com/text-to-speech/pricing) before use.
+
 ## Application areas
 
 - **Patient overview** at `/patient`: links to each care tool.
@@ -100,6 +124,9 @@ demonstration data.
 | `GET`, `POST` | `/api/plans/:id/expenses` | List and log plan expenses |
 | `POST` | `/api/assistant` | English/Hindi care navigation |
 | `POST` | `/api/reports` | Summarize extracted report text |
+| `GET` | `/api/speech/config` | Report whether Google Cloud speech is configured |
+| `POST` | `/api/speech/transcribe` | Transcribe a short English/Hindi WebM recording |
+| `POST` | `/api/speech/synthesize` | Return English/Hindi MP3 speech |
 | `GET` | `/api/emergency` | City emergency-facility directory |
 | `GET`, `PATCH` | `/api/admin/pricing` | Read or update facility pricing adjustment |
 | `GET`, `PATCH` | `/api/admin/facilities` | Read or update services and availability |
@@ -125,10 +152,13 @@ grade database with backups.
 - Browser speech recognition support and voice quality vary. The browser may
   process microphone audio using its own speech service; AarogyaPath does not
   send the audio to its API. For a production deployment needing consistent
-  Hindi/English quality and explicit provider controls, use a server-side speech
-  provider such as Google Cloud Speech-to-Text and Text-to-Speech, confirm
-  current `hi-IN`/`en-IN` support and pricing for your region, and keep provider
-  credentials on the server. Obtain explicit consent before recording.
+  Hindi/English quality and explicit provider controls, the optional Google
+  Cloud integration sends microphone audio and spoken reply text to Google
+  only after the user opts in. Obtain explicit consent before recording.
+- Speech endpoints have short recording/input limits and a per-process
+  best-effort rate limit. Add durable per-user/edge rate limits and monitor
+  provider quotas before exposing them publicly; Google free tier is not a hard
+  spending cap.
 - The optional health profile is saved only in browser local storage after
   consent. It is not sent to the server and can be cleared from the planner.
 - This demo has no patient accounts or per-user authorization. Server-side care

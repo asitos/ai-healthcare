@@ -57,9 +57,19 @@ export function FloatingAssistant() {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
+  const [googleCloudEnabled, setGoogleCloudEnabled] = useState(false);
+  const [useGoogleCloud, setUseGoogleCloud] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState("");
   const recognitionRef = useRef<Recognition | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordingPartsRef = useRef<BlobPart[]>([]);
+  const recordingTimerRef = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const discardRecordingRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,9 +80,38 @@ export function FloatingAssistant() {
           speechWindow.webkitSpeechRecognition,
       ),
     );
+    let active = true;
+    fetch("/api/speech/config")
+      .then((response) => {
+        if (!response.ok) throw new Error("Speech configuration could not be loaded.");
+        return response.json();
+      })
+      .then((config: { googleCloudEnabled: boolean }) => {
+        if (!active) return;
+        setGoogleCloudEnabled(config.googleCloudEnabled);
+        setSpeechSupported(
+          Boolean(
+            speechWindow.SpeechRecognition ||
+              speechWindow.webkitSpeechRecognition ||
+              (config.googleCloudEnabled && "MediaRecorder" in window),
+          ),
+        );
+      })
+      .catch(() => {
+        if (active) setError("Hosted voice status is unavailable; browser voice may still work.");
+      });
     return () => {
+      active = false;
+      discardRecordingRef.current = true;
       recognitionRef.current?.stop();
+      if (recordingTimerRef.current !== null) {
+        window.clearTimeout(recordingTimerRef.current);
+      }
+      mediaRecorderRef.current?.stop();
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
       window.speechSynthesis?.cancel();
+      audioRef.current?.pause();
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     };
   }, []);
 
@@ -80,16 +119,140 @@ export function FloatingAssistant() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy, open]);
 
-  function closeAssistant() {
+  function stopListening(discardRecording = false) {
     recognitionRef.current?.stop();
     recognitionRef.current = null;
-    window.speechSynthesis?.cancel();
+    if (discardRecording) discardRecordingRef.current = true;
+    if (recordingTimerRef.current !== null) {
+      window.clearTimeout(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    if (mediaRecorderRef.current?.state === "recording") {
+      mediaRecorderRef.current.stop();
+    } else {
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
     setListening(false);
+  }
+
+  function stopSpeaking() {
+    window.speechSynthesis?.cancel();
+    audioRef.current?.pause();
+    audioRef.current = null;
+    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+    audioUrlRef.current = null;
     setSpeaking(false);
+  }
+
+  function closeAssistant() {
+    stopListening(true);
+    stopSpeaking();
     setOpen(false);
   }
 
-  function startListening() {
+  async function transcribeCloudAudio(parts: BlobPart[]) {
+    const blob = new Blob(parts, { type: "audio/webm" });
+    if (!blob.size) {
+      setError("No audio was captured. Please try recording again.");
+      return;
+    }
+    if (blob.size > 1024 * 1024) {
+      setError("Recording is too large. Keep voice messages under 30 seconds.");
+      return;
+    }
+
+    setTranscribing(true);
+    setError("");
+    try {
+      const formData = new FormData();
+      formData.append("audio", blob, "voice.webm");
+      formData.append("language", language);
+      const response = await fetch("/api/speech/transcribe", {
+        method: "POST",
+        body: formData,
+      });
+      const result = (await response.json()) as
+        | { transcript: string }
+        | { error: string };
+      if (!response.ok || "error" in result) {
+        throw new Error("error" in result ? result.error : "Speech recognition failed.");
+      }
+      setInput((current) =>
+        current ? `${current} ${result.transcript}` : result.transcript,
+      );
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Speech recognition failed. Please type your message or try again.",
+      );
+    } finally {
+      setTranscribing(false);
+    }
+  }
+
+  async function startCloudRecording(): Promise<boolean> {
+    if (!("MediaRecorder" in window) || !navigator.mediaDevices?.getUserMedia) {
+      return false;
+    }
+    const mimeType = ["audio/webm;codecs=opus", "audio/webm"].find((type) =>
+      MediaRecorder.isTypeSupported(type),
+    );
+    if (!mimeType) return false;
+
+    setError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      const recorder = new MediaRecorder(stream, { mimeType });
+      recordingPartsRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) recordingPartsRef.current.push(event.data);
+      };
+      recorder.onerror = () => {
+        setError("Recording stopped unexpectedly. Please try again or type your message.");
+      };
+      recorder.onstop = () => {
+        if (recordingTimerRef.current !== null) {
+          window.clearTimeout(recordingTimerRef.current);
+          recordingTimerRef.current = null;
+        }
+        stream.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        setListening(false);
+        const parts = recordingPartsRef.current;
+        recordingPartsRef.current = [];
+        const discard = discardRecordingRef.current;
+        discardRecordingRef.current = false;
+        if (!discard) void transcribeCloudAudio(parts);
+      };
+      discardRecordingRef.current = false;
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setListening(true);
+      recordingTimerRef.current = window.setTimeout(() => {
+        if (recorder.state === "recording") recorder.stop();
+      }, 30_000);
+      return true;
+    } catch (requestError) {
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+      setError(
+        requestError instanceof Error && requestError.name === "NotAllowedError"
+          ? "Microphone permission was denied. Allow it in your browser settings or type your message."
+          : "Could not access the microphone. Check permission and try again.",
+      );
+      return true;
+    }
+  }
+
+  async function startListening() {
+    if (googleCloudEnabled && useGoogleCloud) {
+      const recordingStarted = await startCloudRecording();
+      if (recordingStarted) return;
+    }
     const speechWindow = window as SpeechWindow;
     const RecognitionApi =
       speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
@@ -130,14 +293,60 @@ export function FloatingAssistant() {
 
   function toggleListening() {
     if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
+      stopListening();
       return;
     }
-    startListening();
+    void startListening();
   }
 
-  function speak(text: string) {
+  async function speak(text: string) {
+    stopSpeaking();
+    if (googleCloudEnabled && useGoogleCloud) {
+      try {
+        const response = await fetch("/api/speech/synthesize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, language }),
+        });
+        if (!response.ok) {
+          const result = (await response.json()) as { error?: string };
+          throw new Error(result.error || "Cloud speech could not synthesize the reply.");
+        }
+        const url = URL.createObjectURL(await response.blob());
+        const audio = new Audio(url);
+        audioUrlRef.current = url;
+        audioRef.current = audio;
+        audio.onended = () => {
+          setSpeaking(false);
+          audioRef.current = null;
+          URL.revokeObjectURL(url);
+          audioUrlRef.current = null;
+        };
+        audio.onerror = () => {
+          setSpeaking(false);
+          setError("Cloud audio could not be played; trying your device voice.");
+          URL.revokeObjectURL(url);
+          audioRef.current = null;
+          audioUrlRef.current = null;
+          speakWithSystemVoice(text);
+        };
+        setSpeaking(true);
+        await audio.play();
+        return;
+      } catch {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current = null;
+        }
+        if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
+        setError("Google Cloud voice is unavailable; using your device voice instead.");
+      }
+    }
+    speakWithSystemVoice(text);
+  }
+
+  function speakWithSystemVoice(text: string) {
     if (!("speechSynthesis" in window)) {
       setError("Spoken replies are not available in this browser.");
       return;
@@ -222,9 +431,9 @@ export function FloatingAssistant() {
                 <button
                   key={value}
                   onClick={() => {
-                    if (listening) recognitionRef.current?.stop();
+                    if (listening) stopListening(true);
+                    if (speaking) stopSpeaking();
                     setLanguage(value);
-                    setListening(false);
                   }}
                   aria-pressed={language === value}
                   className={`rounded-md px-2 py-1 text-[9px] font-semibold ${
@@ -279,10 +488,9 @@ export function FloatingAssistant() {
                   <button
                     onClick={() => {
                       if (speaking) {
-                        window.speechSynthesis.cancel();
-                        setSpeaking(false);
+                        stopSpeaking();
                       } else {
-                        speak(message.text);
+                        void speak(message.text);
                       }
                     }}
                     aria-label="Read reply aloud"
@@ -315,7 +523,7 @@ export function FloatingAssistant() {
               <button
                 type="button"
                 onClick={toggleListening}
-                disabled={!speechSupported || busy}
+                disabled={!speechSupported || busy || transcribing}
                 aria-label={listening ? "Stop voice input" : "Start voice input"}
                 title={
                   speechSupported
@@ -351,11 +559,35 @@ export function FloatingAssistant() {
                 <Send size={13} />
               </button>
             </form>
+            {googleCloudEnabled && (
+              <label className="mt-2 flex cursor-pointer items-start gap-1.5 px-1 text-[8px] leading-relaxed text-[#718079]">
+                <input
+                  type="checkbox"
+                  checked={useGoogleCloud}
+                  onChange={(event) => setUseGoogleCloud(event.target.checked)}
+                  className="mt-0.5 accent-forest"
+                />
+                <span>
+                  Use Google Cloud voice. When selected, your recording and spoken reply text are sent to Google; billing may apply beyond the monthly free quota.
+                </span>
+              </label>
+            )}
             <p className="mt-1.5 px-1 text-[8px] leading-relaxed text-muted">
-              {speechSupported
-                ? "Voice input is handled by your browser’s speech service; audio is not sent to AarogyaPath."
-                : "Voice input is unavailable in this browser. You can still type."}
+              {transcribing
+                ? "Transcribing your recording…"
+                : listening
+                  ? useGoogleCloud
+                    ? "Listening… recording stops automatically after 30 seconds."
+                    : "Listening with your browser’s speech service…"
+                  : speechSupported
+                    ? useGoogleCloud
+                      ? "Google Cloud voice is enabled only with your consent."
+                      : "Browser speech is active; audio is not sent to AarogyaPath."
+                    : "Voice input is unavailable in this browser. You can still type."}
               {" "}For emergencies, call 112.
+            </p>
+            <p className="mt-1 px-1 text-[8px] leading-relaxed text-muted">
+              Typed concerns go to AarogyaPath; if a hosted AI provider is configured, it may process message text.
             </p>
           </div>
         </section>
