@@ -25,6 +25,29 @@ npm run build
 npm run start
 ```
 
+## Deploy on Railway
+
+1. Push this repository to GitHub and create a Railway project from the
+   `asitos/ai-healthcare` repository.
+2. Deploy it as a Node.js service. Use `npm run build` as the build command and
+   `npm run start` as the start command. The project requires Node.js 22.5 or
+   newer.
+3. Add a Railway volume to the service, mounted at `/data`, then set
+   `DATABASE_PATH=/data/aarogyapath.db` in the service variables. The app creates
+   and seeds the SQLite database on first use. Keep a single service replica:
+   SQLite and a Railway volume are not configured here for shared multi-instance
+   writes.
+4. Set `ADMIN_API_KEY` to a long, unique secret before making the service
+   public. Enter the same key on `/admin` when making administrator changes.
+   Add optional AI provider variables and `GOOGLE_CLOUD_SPEECH_API_KEY` only if
+   you have configured those services.
+5. Redeploy, then verify the site and `/api/healthcare`. Railway provides the
+   public domain from the service's **Networking** settings.
+
+The database will persist across deployments only while the volume remains
+attached. Back it up before removing or replacing the volume. This prototype
+has no user accounts; do not enter real patient information.
+
 To try a hosted model, copy `.env.example` to `.env.local` and set
 `AI_PROVIDER` to `gemini`, `openai`, or `groq`, with the corresponding API key.
 `AI_MODEL` optionally overrides the provider's default model. Never commit

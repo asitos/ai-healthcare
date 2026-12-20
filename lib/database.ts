@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import dataset from "@/data/healthcare.json";
 
@@ -8,7 +8,10 @@ let connection: DatabaseSync | undefined;
 export function getDatabase(): DatabaseSync {
   if (connection) return connection;
 
-  const dbPath = path.join(process.cwd(), "data", "aarogyapath.db");
+  const dbPath =
+    process.env.DATABASE_PATH?.trim() ||
+    path.join(process.cwd(), "data", "aarogyapath.db");
+  mkdirSync(path.dirname(dbPath), { recursive: true });
   connection = new DatabaseSync(dbPath);
   connection.exec(
     readFileSync(path.join(process.cwd(), "data", "schema.sql"), "utf8"),
