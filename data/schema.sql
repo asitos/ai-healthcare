@@ -62,6 +62,16 @@ CREATE TABLE IF NOT EXISTS plans (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS plan_expenses (
+  id TEXT PRIMARY KEY,
+  plan_id TEXT NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('Consultation', 'Test', 'Medicine', 'Procedure', 'Other')),
+  description TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  spent_on TEXT NOT NULL DEFAULT CURRENT_DATE
+);
+
 CREATE INDEX IF NOT EXISTS hospitals_city_idx ON hospitals(city);
 CREATE INDEX IF NOT EXISTS hospitals_category_idx ON hospitals(category);
 CREATE INDEX IF NOT EXISTS doctors_hospital_idx ON doctors(hospital_id);
+CREATE INDEX IF NOT EXISTS plan_expenses_plan_idx ON plan_expenses(plan_id);
