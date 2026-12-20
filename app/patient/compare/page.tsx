@@ -131,12 +131,12 @@ export default function ComparePage() {
             <div className="h-[245px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} layout="vertical" margin={{ top: 5, right: 24, bottom: 5, left: 8 }}>
-                  <CartesianGrid stroke="#eef2ef" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 9, fill: "#829089" }} tickFormatter={(value) => `₹${Number(value) / 1000}k`} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="name" width={154} tick={{ fontSize: 9, fill: "#65756e" }} axisLine={false} tickLine={false} />
-                  <Tooltip formatter={(value, name) => [inr(Number(value)), name === "low" ? "Minimum" : "Range above minimum"]} contentStyle={{ borderRadius: 10, borderColor: "#e6ece8", fontSize: 10 }} />
-                  <Bar dataKey="low" stackId="estimate" fill="#6ba68c" radius={[4, 0, 0, 4]} />
-                  <Bar dataKey="range" stackId="estimate" fill="#dbece3" radius={[0, 4, 4, 0]} />
+                  <CartesianGrid stroke="#2b393d" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 10, fill: "#9eacb0" }} tickFormatter={(value) => `₹${Number(value) / 1000}k`} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="name" width={154} tick={{ fontSize: 10, fill: "#9eacb0" }} axisLine={false} tickLine={false} />
+                  <Tooltip formatter={(value, name) => [inr(Number(value)), name === "low" ? "Minimum" : "Range above minimum"]} contentStyle={{ borderRadius: 6, borderColor: "#2b393d", backgroundColor: "#121a1e", color: "#e6edef", fontSize: 12 }} />
+                  <Bar dataKey="low" stackId="estimate" fill="#54c6a4" radius={[4, 0, 0, 4]} />
+                  <Bar dataKey="range" stackId="estimate" fill="#24483d" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -17,7 +17,6 @@ import {
   Menu,
   IndianRupee,
   Siren,
-  Sparkles,
   Stethoscope,
   WalletCards,
 } from "lucide-react";
@@ -106,12 +105,12 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="rounded-2xl bg-[#f2f7f4] p-4">
+        <div className="rounded-2xl border border-line bg-[#f2f7f4] p-4">
           <div className="flex items-center gap-2 text-[12px] font-semibold text-forest">
-            <Sparkles size={15} /> Care, made simpler
+            <Activity size={15} /> Decision support
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            Compare transparent estimates and plan the next step that works for you.
+            Compare local options and indicative costs before your next step.
           </p>
         </div>
 

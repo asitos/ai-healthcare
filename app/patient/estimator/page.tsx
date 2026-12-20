@@ -265,15 +265,15 @@ export default function EstimatorPage() {
                 <div className="mt-5 h-[190px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 12, bottom: 4, left: 8 }}>
-                      <CartesianGrid stroke="#eef2ef" horizontal={false} />
+                      <CartesianGrid stroke="#2b393d" horizontal={false} />
                       <XAxis type="number" hide />
-                      <YAxis type="category" dataKey="name" width={142} tick={{ fontSize: 10, fill: "#718079" }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" width={142} tick={{ fontSize: 10, fill: "#9eacb0" }} axisLine={false} tickLine={false} />
                       <Tooltip
                         formatter={(value, name) => [inr(Number(value)), name === "min" ? "Minimum" : "Range above minimum"]}
-                        contentStyle={{ borderRadius: 10, borderColor: "#e6ece8", fontSize: 10 }}
+                        contentStyle={{ borderRadius: 6, borderColor: "#2b393d", backgroundColor: "#121a1e", color: "#e6edef", fontSize: 12 }}
                       />
-                      <Bar dataKey="min" stackId="cost" fill="#6ba68c" radius={[4, 0, 0, 4]} />
-                      <Bar dataKey="range" stackId="cost" fill="#dbece3" radius={[0, 4, 4, 0]} />
+                      <Bar dataKey="min" stackId="cost" fill="#54c6a4" radius={[4, 0, 0, 4]} />
+                      <Bar dataKey="range" stackId="cost" fill="#24483d" radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

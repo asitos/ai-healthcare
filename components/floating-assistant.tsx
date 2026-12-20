@@ -597,7 +597,7 @@ export function FloatingAssistant() {
         onClick={() => (open ? closeAssistant() : setOpen(true))}
         aria-label={open ? "Close care assistant" : "Open care assistant"}
         aria-expanded={open}
-        className="ml-auto flex items-center gap-2 rounded-full bg-forest px-4 py-3 text-white shadow-[0_8px_24px_rgba(28,112,87,0.35)] transition hover:-translate-y-0.5 hover:bg-[#185c47]"
+        className="ml-auto flex items-center gap-2 rounded-lg bg-forest px-4 py-3 text-white shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition hover:-translate-y-0.5 hover:bg-[#185c47]"
       >
         {open ? <X size={18} /> : <MessageCircle size={19} />}
         <span className="text-[11px] font-semibold">

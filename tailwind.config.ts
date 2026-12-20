@@ -5,15 +5,21 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#1a302b",
-        muted: "#6d7f79",
-        canvas: "#f6f8f6",
-        forest: "#1c7057",
-        mint: "#e5f3ed",
-        line: "#e6ece8",
+        ink: "#e6edef",
+        muted: "#9eacb0",
+        canvas: "#0b1114",
+        forest: "#65d8b5",
+        mint: "#1b302c",
+        line: "#2b393d",
       },
       boxShadow: {
-        card: "0 2px 12px rgba(27, 55, 45, 0.045)",
+        card: "0 8px 26px rgba(0, 0, 0, 0.18)",
+      },
+      borderRadius: {
+        md: "0.3rem",
+        lg: "0.375rem",
+        xl: "0.5rem",
+        "2xl": "0.625rem",
       },
     },
   },

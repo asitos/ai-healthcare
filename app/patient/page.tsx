@@ -47,9 +47,7 @@ export default function PatientHome() {
       subtitle="A thoughtful place to explore care options, understand costs, and plan ahead."
     >
       <section className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
-        <div className="relative overflow-hidden rounded-[24px] bg-[#1f7057] p-7 text-white md:p-9">
-          <div className="absolute -right-12 -top-20 h-64 w-64 rounded-full border border-white/10" />
-          <div className="absolute -right-2 -top-12 h-44 w-44 rounded-full border border-white/10" />
+        <div className="relative overflow-hidden rounded-[24px] border border-[#2e5348] bg-[#1f7057] p-7 text-white md:p-9">
           <div className="relative max-w-[520px]">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em]">
               <ShieldCheck size={13} /> Here to help you navigate
