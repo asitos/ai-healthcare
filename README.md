@@ -1,0 +1,140 @@
+# AarogyaPath
+
+AarogyaPath is a local-first healthcare navigator prototype for India. It brings
+care-pathway guidance, indicative treatment costs, facility and doctor
+discovery, comparisons, and personal planning into one responsive application.
+The bundled directory and pricing data are synthetic and intended for demos.
+
+## Run locally
+
+**Requirements:** Node.js 22.5+ and npm.
+
+```bash
+npm install
+npm run db:seed     # optional; the application also initializes the database on first API use
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). No hosted database or AI
+credentials are required. The assistant and report summarizer use deterministic
+local fallbacks when no provider is configured.
+
+```bash
+npm run typecheck
+npm run build
+npm run start
+```
+
+To try a hosted model, copy `.env.example` to `.env.local` and set
+`AI_PROVIDER` to `gemini`, `openai`, or `groq`, with the corresponding API key.
+`AI_MODEL` optionally overrides the provider's default model. Never commit
+`.env.local`. When a hosted provider is configured, symptom and report text sent
+for assistance is processed by that provider; review its data-handling terms.
+
+## Application areas
+
+- **Patient overview** at `/patient`: links to each care tool.
+- **Care assistant** at `/patient/assistant`: English/Hindi symptom navigation,
+  specialty suggestions, emergency escalation, and an explicit no-diagnosis
+  disclaimer.
+- **Cost estimator** at `/patient/estimator`: itemized consultation,
+  diagnostics, procedure, medicines, and follow-up ranges. Estimates vary by
+  city tier, facility category, room type, and optional facility adjustment.
+- **Discovery** at `/patient/discovery`: hospitals and doctors with city,
+  specialty, category, service, estimated-cost, and optional location filters;
+  list and OpenStreetMap views are available.
+- **Comparison** at `/patient/compare`: side-by-side cost, service, availability,
+  and rating information, with a transparent recommendation score.
+- **Care planner** at `/patient/planner`: budgets, logged consultation/test/
+  medicine/procedure expenses, appointment dates, and a consent-based profile
+  kept only in the current browser's local storage.
+- **Report reader** at `/patient/reports`: in-browser PDF text extraction and
+  English/Hindi OCR for PDFs or images, followed by a plain-language summary.
+- **Emergency finder** at `/patient/emergency`: city facility directory, map,
+  directions, device-location sorting, and a direct `tel:112` action.
+- **Healthcare administrator** at `/admin`: facility settings at
+  `/admin/pricing` for indicative pricing adjustments, services, and availability.
+
+## Architecture and data
+
+```text
+Next.js App Router UI
+        │
+        ├── REST route handlers (app/api)
+        │      ├── AI provider adapter + local fallback (lib/ai.ts)
+        │      ├── estimate / discovery / comparison domain logic (lib/healthcare.ts)
+        │      └── local SQLite access (lib/database.ts)
+        │
+        └── Synthetic seed catalogue (data/healthcare.json)
+                 └── SQLite schema (data/schema.sql)
+```
+
+The seed catalogue covers Bhopal, Gwalior, Indore, Jaipur, Lucknow, Sehore, and
+Datia, including hospitals, doctors, specialties, services, treatments, and
+component base prices. The schema and repeatable seed command use Node's
+`node:sqlite`; the generated `data/aarogyapath.db` is ignored by Git. The JSON
+catalogue is the source for seed data; administrator overrides and care plans
+are stored in SQLite.
+
+The cost model uses synthetic baseline ranges and transparent tier/category/
+room multipliers. It is inspired by the *structure* of public package-rate
+programs such as CGHS and Ayushman Bharat; it does not contain official tariff
+tables, validate scheme eligibility, or promise a provider's price. Facility
+ratings, availability, coordinates, services, and provider profiles are also
+demonstration data.
+
+## API routes
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/healthcare` | City and treatment catalogue |
+| `GET` | `/api/facilities` | Filter facilities by city, specialty, or category |
+| `GET` | `/api/doctors` | Filter doctors by city, specialty, or category |
+| `POST` | `/api/estimate` | Calculate an itemized indicative range |
+| `GET` | `/api/compare` | Rank facilities for a treatment and city |
+| `GET`, `POST`, `PATCH` | `/api/plans` | List, create, and update budgets/reminder dates |
+| `GET`, `POST` | `/api/plans/:id/expenses` | List and log plan expenses |
+| `POST` | `/api/assistant` | English/Hindi care navigation |
+| `POST` | `/api/reports` | Summarize extracted report text |
+| `GET` | `/api/emergency` | City emergency-facility directory |
+| `GET`, `PATCH` | `/api/admin/pricing` | Read or update facility pricing adjustment |
+| `GET`, `PATCH` | `/api/admin/facilities` | Read or update services and availability |
+
+Administrator writes work without a key in local development. In production,
+set `ADMIN_API_KEY`; the admin page sends it as a bearer token. This shared-key
+demo guard is not a substitute for user identity, role-based access control,
+audit trails, rate limiting, or CSRF protections. Do not expose this prototype
+as a public healthcare service without adding those controls and a deployment-
+grade database with backups.
+
+## Privacy and safety
+
+- AarogyaPath provides healthcare navigation, not medical diagnosis, treatment,
+  prescriptions, or emergency response. Consult a qualified clinician; call
+  **112** for an emergency.
+- Report files are read in the browser and are not uploaded or stored by the
+  app. Extracted text is sent to `/api/reports` only after the user asks for a
+  summary. If a hosted AI provider is configured, that text is forwarded to it.
+- Tesseract.js may fetch OCR worker/language assets from its public CDN. Image
+  contents are processed in the browser; OCR quality depends on scan clarity
+  and language.
+- The optional health profile is saved only in browser local storage after
+  consent. It is not sent to the server and can be cleared from the planner.
+- This demo has no patient accounts or per-user authorization. Server-side care
+  plans and expense records are shared by the local app instance; never enter
+  real patient or identifiable health information. Add authentication,
+  authorization, encryption, and India-specific privacy/compliance controls
+  before using any real health data.
+- Location access is optional and requested only after the user selects the
+  location action. Facility map tiles are served by OpenStreetMap; directions
+  open Google Maps.
+- Cost ranges and facility listings are synthetic. Confirm clinical suitability,
+  availability, and final charges directly with a provider.
+
+## Reference adaptation
+
+The implementation was informed by the reference projects' discovery data
+patterns, geolocation/map ideas, multilingual assistant, document processing,
+and privacy-oriented profiles. The code, UI, seed records, and data model here
+were written as one cohesive application; the ignored `references/` directory
+is not part of this repository's commits.
