@@ -51,6 +51,17 @@ CREATE TABLE IF NOT EXISTS pricing_overrides (
   PRIMARY KEY (hospital_id, treatment_id)
 );
 
+CREATE TABLE IF NOT EXISTS plans (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  treatment_id TEXT REFERENCES treatments(id),
+  city TEXT NOT NULL REFERENCES cities(name),
+  budget INTEGER NOT NULL CHECK (budget >= 0),
+  spent INTEGER NOT NULL DEFAULT 0 CHECK (spent >= 0),
+  due_date TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS hospitals_city_idx ON hospitals(city);
 CREATE INDEX IF NOT EXISTS hospitals_category_idx ON hospitals(category);
 CREATE INDEX IF NOT EXISTS doctors_hospital_idx ON doctors(hospital_id);
