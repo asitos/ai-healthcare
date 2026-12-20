@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:layout": "node scripts/check-root-layout.cjs",
     "db:seed": "tsx scripts/seed-db.ts"
   },
   "dependencies": {

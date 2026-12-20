@@ -15,8 +15,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
-      <FloatingAssistant />
+      <body>
+        {children}
+        <FloatingAssistant />
+      </body>
     </html>
   );
 }
