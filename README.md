@@ -37,6 +37,10 @@ for assistance is processed by that provider; review its data-handling terms.
 - **Care assistant** at `/patient/assistant`: English/Hindi symptom navigation,
   specialty suggestions, emergency escalation, and an explicit no-diagnosis
   disclaimer.
+- **Floating voice assistant**: available at the bottom-right on every route.
+  It uses browser `SpeechRecognition`/`webkitSpeechRecognition` with `en-IN` or
+  `hi-IN`, and reads replies using the browser's system voice when available.
+  Unsupported browsers retain the text chat.
 - **Cost estimator** at `/patient/estimator`: itemized consultation,
   diagnostics, procedure, medicines, and follow-up ranges. Estimates vary by
   city tier, facility category, room type, and optional facility adjustment.
@@ -118,6 +122,13 @@ grade database with backups.
 - Tesseract.js may fetch OCR worker/language assets from its public CDN. Image
   contents are processed in the browser; OCR quality depends on scan clarity
   and language.
+- Browser speech recognition support and voice quality vary. The browser may
+  process microphone audio using its own speech service; AarogyaPath does not
+  send the audio to its API. For a production deployment needing consistent
+  Hindi/English quality and explicit provider controls, use a server-side speech
+  provider such as Google Cloud Speech-to-Text and Text-to-Speech, confirm
+  current `hi-IN`/`en-IN` support and pricing for your region, and keep provider
+  credentials on the server. Obtain explicit consent before recording.
 - The optional health profile is saved only in browser local storage after
   consent. It is not sent to the server and can be cleared from the planner.
 - This demo has no patient accounts or per-user authorization. Server-side care
@@ -130,6 +141,11 @@ grade database with backups.
   open Google Maps.
 - Cost ranges and facility listings are synthetic. Confirm clinical suitability,
   availability, and final charges directly with a provider.
+
+The browser implementation uses the [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API).
+For hosted alternatives, see the current Google Cloud
+[Speech-to-Text language list](https://cloud.google.com/speech-to-text/docs/speech-to-text-supported-languages)
+and [Text-to-Speech voice list](https://cloud.google.com/text-to-speech/docs/voices).
 
 ## Reference adaptation
 
