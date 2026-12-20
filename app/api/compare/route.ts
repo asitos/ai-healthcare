@@ -1,5 +1,4 @@
 import { estimateCost, getTreatments, listFacilities } from "@/lib/healthcare";
-import type { HospitalCategory } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -21,7 +20,6 @@ export async function GET(request: Request) {
       ),
     ),
   );
-  const category: HospitalCategory = "Mid-tier Private";
   const ranked = facilities.map((facility) => {
     const estimate = estimateCost({
       treatmentId,
