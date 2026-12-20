@@ -37,7 +37,7 @@ export default function FacilityMap({
       center={center}
       zoom={12}
       scrollWheelZoom
-      className="h-full min-h-[420px] w-full rounded-2xl"
+      className="isolate z-0 h-full min-h-[420px] w-full rounded-2xl"
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
