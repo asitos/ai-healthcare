@@ -2,7 +2,6 @@
 
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import L from "leaflet";
-import type { Hospital } from "@/lib/types";
 
 const facilityIcon = L.divIcon({
   className: "",
@@ -22,7 +21,14 @@ export default function FacilityMap({
   center,
   userLocation,
 }: {
-  facilities: Hospital[];
+  facilities: Array<{
+    id: string;
+    name: string;
+    category: string;
+    availability: string;
+    latitude: number;
+    longitude: number;
+  }>;
   center: [number, number];
   userLocation: [number, number] | null;
 }) {
