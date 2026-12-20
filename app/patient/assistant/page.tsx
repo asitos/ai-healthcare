@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { MarkdownContent } from "@/components/markdown-content";
 import { Bot, LoaderCircle, Send, Sparkles, UserRound } from "lucide-react";
 import type { Language, TriageResult } from "@/lib/ai";
 
@@ -137,7 +138,11 @@ export default function AssistantPage() {
                       : "rounded-tl-md border border-line bg-white text-[#4f625b]"
                   }`}
                 >
-                  {message.text}
+                  {message.role === "assistant" ? (
+                    <MarkdownContent content={message.text} />
+                  ) : (
+                    message.text
+                  )}
                   {message.specialties && message.specialties.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {message.specialties.map((specialty) => (

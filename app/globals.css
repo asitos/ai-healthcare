@@ -249,3 +249,79 @@ textarea {
 .leaflet-popup-content a {
   color: #65d8b5;
 }
+
+.markdown-content {
+  overflow-wrap: anywhere;
+}
+
+.markdown-content > :first-child {
+  margin-top: 0;
+}
+
+.markdown-content > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-content p {
+  margin: 0 0 0.65rem;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  margin: 0.5rem 0 0.65rem;
+  padding-left: 1.25rem;
+}
+
+.markdown-content ul {
+  list-style: disc;
+}
+
+.markdown-content ol {
+  list-style: decimal;
+}
+
+.markdown-content li + li {
+  margin-top: 0.25rem;
+}
+
+.markdown-content a {
+  color: #65d8b5;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.markdown-content blockquote {
+  margin: 0.75rem 0;
+  border-left: 2px solid #3a7762;
+  padding-left: 0.75rem;
+  color: #b2c0c3;
+}
+
+.markdown-content code {
+  border-radius: 0.25rem;
+  background: #0b1114;
+  padding: 0.1rem 0.3rem;
+  font-size: 0.9em;
+}
+
+.markdown-content pre {
+  overflow-x: auto;
+  margin: 0.75rem 0;
+  border: 1px solid #2b393d;
+  border-radius: 0.375rem;
+  background: #0b1114;
+  padding: 0.75rem;
+}
+
+.markdown-content pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  margin: 0.85rem 0 0.45rem;
+  color: #e6edef;
+  font-weight: 600;
+}

@@ -13,6 +13,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { MarkdownContent } from "@/components/markdown-content";
 import type { Language, TriageResult } from "@/lib/ai";
 
 type Message = {
@@ -471,7 +472,11 @@ export function FloatingAssistant() {
                     : "self-start rounded-tl-md border border-line bg-white text-[#52645d]"
                 }`}
               >
-                {message.text}
+                {message.role === "assistant" ? (
+                  <MarkdownContent content={message.text} />
+                ) : (
+                  message.text
+                )}
                 {message.specialties && message.specialties.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {message.specialties.map((specialty) => (

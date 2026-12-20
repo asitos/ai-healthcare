@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { MarkdownContent } from "@/components/markdown-content";
 import { extractReportText } from "@/lib/report-extract";
 import type { Language } from "@/lib/ai";
 import {
@@ -135,7 +136,9 @@ export default function ReportReaderPage() {
                 <h3 className="flex items-center gap-2 text-[12px] font-semibold text-ink"><CheckCircle2 size={15} className="text-forest" /> Plain-language summary</h3>
                 <span className="rounded-full bg-white px-2.5 py-1 text-[8px] font-medium text-muted">Source: {summary.source}</span>
               </div>
-              <p className="mt-3 whitespace-pre-wrap text-[10px] leading-relaxed text-[#52645d]">{summary.summary}</p>
+              <div className="mt-3 text-[10px] leading-relaxed text-[#52645d]">
+                <MarkdownContent content={summary.summary} />
+              </div>
             </div>
           )}
         </section>
