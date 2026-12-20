@@ -13,6 +13,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { MarkdownContent } from "@/components/markdown-content";
 import type { Language, TriageResult } from "@/lib/ai";
 
@@ -51,6 +52,9 @@ const greetings: Record<Language, string> = {
 };
 
 export function FloatingAssistant() {
+  const pathname = usePathname();
+  const hasMobileNavigation =
+    pathname.startsWith("/patient") || pathname.startsWith("/admin");
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<Language>("en");
   const [input, setInput] = useState("");
@@ -410,11 +414,19 @@ export function FloatingAssistant() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50">
+    <div
+      className={`fixed right-3 z-50 sm:right-5 ${
+        hasMobileNavigation ? "bottom-[84px] sm:bottom-5" : "bottom-5"
+      }`}
+    >
       {open && (
         <section
           aria-label="AarogyaPath voice assistant"
-          className="mb-3 flex h-[min(640px,calc(100dvh-110px))] w-[min(380px,calc(100vw-32px))] flex-col overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_18px_70px_rgba(26,48,43,0.2)]"
+          className={`mb-3 flex ${
+            hasMobileNavigation
+              ? "h-[min(520px,calc(100dvh-180px))] sm:h-[min(640px,calc(100dvh-110px))]"
+              : "h-[min(640px,calc(100dvh-110px))]"
+          } w-[min(380px,calc(100vw-24px))] flex-col overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_18px_70px_rgba(26,48,43,0.2)]`}
         >
           <header className="flex items-center justify-between border-b border-line bg-white px-4 py-3">
             <div className="flex items-center gap-2.5">
