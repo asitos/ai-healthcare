@@ -1,5 +1,6 @@
 import { getDatabase } from "@/lib/database";
 import { getPricingMultiplier, setPricingMultiplier } from "@/lib/healthcare";
+import { requireAdminKey } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,8 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const unauthorized = requireAdminKey(request);
+  if (unauthorized) return unauthorized;
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;

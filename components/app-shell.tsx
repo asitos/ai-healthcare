@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   MapPin,
   Menu,
+  IndianRupee,
   Siren,
   Sparkles,
   Stethoscope,
@@ -48,7 +49,10 @@ export function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const links =
     mode === "admin"
-      ? [{ href: "/admin", label: "Overview", icon: LayoutDashboard }]
+      ? [
+          { href: "/admin", label: "Overview", icon: LayoutDashboard },
+          { href: "/admin/pricing", label: "Pricing & availability", icon: IndianRupee },
+        ]
       : patientLinks;
 
   return (
