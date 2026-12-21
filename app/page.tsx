@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "AarogyaPath | A clearer path to care",
+  title: "MediBot | A clearer path to care",
   description:
-    "Explore care options, understand indicative costs, and plan your next steps with AarogyaPath.",
+    "Explore care options, understand indicative costs, and plan your next steps with MediBot.",
 };
 
 const tools = [
@@ -62,12 +62,12 @@ export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#0b1114] text-[#e6edef]">
       <header className="mx-auto flex h-[76px] max-w-[1240px] items-center justify-between border-b border-[#263438] px-5 md:px-8">
-        <Link href="/" className="flex items-center gap-3" aria-label="AarogyaPath home">
+        <Link href="/" className="flex items-center gap-3" aria-label="MediBot home">
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#176653] text-white">
             <HeartPulse size={19} />
           </span>
           <span>
-            <span className="block text-[15px] font-semibold tracking-tight">AarogyaPath</span>
+            <span className="block text-[15px] font-semibold tracking-tight">MediBot</span>
             <span className="block text-[9px] font-medium uppercase tracking-[0.18em] text-[#839396]">
               Care, with clarity
             </span>
@@ -213,7 +213,7 @@ export default function Home() {
               <Siren size={13} className="mt-0.5 shrink-0 text-[#ef9386]" />
               <p className="text-[9px] leading-relaxed text-[#c5a5a0]">
                 If it may be an emergency, call <strong className="text-[#f0b0a7]">112</strong>.
-                AarogyaPath is not an emergency service.
+                MediBot is not an emergency service.
               </p>
             </div>
           </div>
@@ -276,7 +276,7 @@ export default function Home() {
               A guide for your next conversation—not a substitute for care.
             </h2>
             <p className="mt-2 max-w-[700px] text-[10px] leading-relaxed text-[#91a1a4]">
-              AarogyaPath offers general navigation, not medical diagnosis or
+              MediBot offers general navigation, not medical diagnosis or
               treatment. Listings and cost ranges are synthetic demonstrations;
               confirm details directly with a qualified provider.
             </p>
@@ -286,13 +286,13 @@ export default function Home() {
           href="/patient"
           className="inline-flex w-fit items-center gap-2 border border-[#365047] px-4 py-2.5 text-[11px] font-semibold text-[#8de0c2] transition hover:bg-[#14231e]"
         >
-          Enter AarogyaPath <ArrowRight size={14} />
+          Enter MediBot <ArrowRight size={14} />
         </Link>
       </section>
 
       <footer className="border-t border-[#263438]">
         <div className="mx-auto flex max-w-[1240px] flex-col gap-3 px-5 py-5 text-[9px] text-[#718184] sm:flex-row sm:items-center sm:justify-between md:px-8">
-          <span>AarogyaPath · Healthcare navigation prototype</span>
+          <span>MediBot · Healthcare navigation prototype</span>
           <div className="flex items-center gap-4">
             <Link href="/patient/emergency" className="transition hover:text-[#e6edef]">
               Emergency information

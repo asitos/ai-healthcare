@@ -3,9 +3,9 @@ import { FloatingAssistant } from "@/components/floating-assistant";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AarogyaPath | Your healthcare, made clearer",
+  title: "MediBot | Your healthcare, made clearer",
   description:
-    "Find trusted care, understand treatment costs, and plan your next steps with AarogyaPath.",
+    "Find trusted care, understand treatment costs, and plan your next steps with MediBot.",
 };
 
 export default function RootLayout({

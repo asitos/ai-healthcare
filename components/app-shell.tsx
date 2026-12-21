@@ -67,14 +67,14 @@ export function AppShell({
   const groups =
     mode === "admin"
       ? [
-          {
-            label: "Workspace",
-            links: [
-          { href: "/admin", label: "Overview", icon: LayoutDashboard },
-          { href: "/admin/pricing", label: "Pricing & availability", icon: IndianRupee },
-            ],
-          },
-        ]
+        {
+          label: "Workspace",
+          links: [
+            { href: "/admin", label: "Overview", icon: LayoutDashboard },
+            { href: "/admin/pricing", label: "Pricing & availability", icon: IndianRupee },
+          ],
+        },
+      ]
       : patientGroups;
   const isActive = (href: string) =>
     href === "/patient" || href === "/admin"
@@ -83,15 +83,15 @@ export function AppShell({
   const mobileLinks =
     mode === "admin"
       ? [
-          { href: "/admin", label: "Home", icon: LayoutDashboard },
-          { href: "/admin/pricing", label: "Pricing", icon: IndianRupee },
-        ]
+        { href: "/admin", label: "Home", icon: LayoutDashboard },
+        { href: "/admin/pricing", label: "Pricing", icon: IndianRupee },
+      ]
       : [
-          { href: "/patient", label: "Home", icon: LayoutDashboard },
-          { href: "/patient/assistant", label: "Guide", icon: Bot },
-          { href: "/patient/discovery", label: "Find care", icon: Compass },
-          { href: "/patient/planner", label: "Plan", icon: ClipboardList },
-        ];
+        { href: "/patient", label: "Home", icon: LayoutDashboard },
+        { href: "/patient/assistant", label: "Guide", icon: Bot },
+        { href: "/patient/discovery", label: "Find care", icon: Compass },
+        { href: "/patient/planner", label: "Plan", icon: ClipboardList },
+      ];
   const moreIsActive =
     mode === "patient" &&
     ["/patient/estimator", "/patient/compare", "/patient/reports", "/patient/emergency"].some(
@@ -101,9 +101,8 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-canvas pb-20 lg:pb-0">
       <aside
-        className={`fixed inset-y-0 left-0 z-30 flex w-[248px] flex-col border-r border-line bg-white px-4 py-6 transition-transform lg:translate-x-0 ${
-          menuOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-30 flex w-[248px] flex-col border-r border-line bg-white px-4 py-6 transition-transform lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         <Link href="/patient" className="flex items-center gap-3 px-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest text-white">
@@ -111,7 +110,7 @@ export function AppShell({
           </span>
           <span>
             <span className="block text-[17px] font-bold tracking-tight text-ink">
-              AarogyaPath
+              MediBot
             </span>
             <span className="block text-[11px] font-medium text-muted">
               CARE, WITH CLARITY
@@ -135,15 +134,14 @@ export function AppShell({
                       href={href}
                       onClick={() => setMenuOpen(false)}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition ${
-                        emergency
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition ${emergency
                           ? active
                             ? "bg-[#321f1e] text-[#f08e81]"
                             : "text-[#f08e81] hover:bg-[#321f1e]"
                           : active
                             ? "bg-mint text-forest"
                             : "text-[#64746e] hover:bg-[#f4f7f5] hover:text-ink"
-                      }`}
+                        }`}
                     >
                       <Icon size={17} strokeWidth={active ? 2.2 : 1.8} />
                       {label}
@@ -253,9 +251,8 @@ export function AppShell({
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-12 flex-col items-center justify-center gap-1 px-1 text-[9px] font-medium ${
-                  active ? "text-[#8de0c2]" : "text-[#91a1a4]"
-                }`}
+                className={`flex min-h-12 flex-col items-center justify-center gap-1 px-1 text-[9px] font-medium ${active ? "text-[#8de0c2]" : "text-[#91a1a4]"
+                  }`}
               >
                 <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
                 <span>{label}</span>
@@ -266,9 +263,8 @@ export function AppShell({
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-expanded={menuOpen}
-            className={`flex min-h-12 flex-col items-center justify-center gap-1 px-1 text-[9px] font-medium ${
-              moreIsActive ? "text-[#8de0c2]" : "text-[#91a1a4]"
-            }`}
+            className={`flex min-h-12 flex-col items-center justify-center gap-1 px-1 text-[9px] font-medium ${moreIsActive ? "text-[#8de0c2]" : "text-[#91a1a4]"
+              }`}
           >
             <MoreHorizontal size={18} />
             <span>More</span>

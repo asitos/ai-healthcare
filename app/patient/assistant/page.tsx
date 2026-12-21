@@ -87,7 +87,7 @@ export default function AssistantPage() {
                 <Bot size={19} />
               </span>
               <div>
-                <p className="text-[13px] font-semibold text-ink">AarogyaPath care guide</p>
+                <p className="text-[13px] font-semibold text-ink">MediBot care guide</p>
                 <p className="mt-0.5 text-[10px] text-muted">Private by default · Not a medical diagnosis</p>
               </div>
             </div>
@@ -96,9 +96,8 @@ export default function AssistantPage() {
                 <button
                   key={value}
                   onClick={() => setLanguage(value)}
-                  className={`rounded-md px-3 py-1.5 text-[10px] font-semibold ${
-                    language === value ? "bg-white text-forest shadow-sm" : "text-muted"
-                  }`}
+                  className={`rounded-md px-3 py-1.5 text-[10px] font-semibold ${language === value ? "bg-white text-forest shadow-sm" : "text-muted"
+                    }`}
                 >
                   {value === "en" ? "English" : "हिन्दी"}
                 </button>
@@ -118,25 +117,22 @@ export default function AssistantPage() {
             {messages.map((message, index) => (
               <div
                 key={`${message.role}-${index}`}
-                className={`flex max-w-[90%] gap-3 ${
-                  message.role === "user" ? "ml-auto flex-row-reverse" : ""
-                }`}
+                className={`flex max-w-[90%] gap-3 ${message.role === "user" ? "ml-auto flex-row-reverse" : ""
+                  }`}
               >
                 <span
-                  className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                    message.role === "user"
+                  className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${message.role === "user"
                       ? "bg-[#eaf0fb] text-[#5b78aa]"
                       : "bg-mint text-forest"
-                  }`}
+                    }`}
                 >
                   {message.role === "user" ? <UserRound size={14} /> : <Bot size={14} />}
                 </span>
                 <div
-                  className={`rounded-2xl px-4 py-3 text-[12px] leading-relaxed ${
-                    message.role === "user"
+                  className={`rounded-2xl px-4 py-3 text-[12px] leading-relaxed ${message.role === "user"
                       ? "rounded-tr-md bg-forest text-white"
                       : "rounded-tl-md border border-line bg-white text-[#4f625b]"
-                  }`}
+                    }`}
                 >
                   {message.role === "assistant" ? (
                     <MarkdownContent content={message.text} />
