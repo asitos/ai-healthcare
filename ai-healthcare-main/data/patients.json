@@ -1,0 +1,7 @@
+[
+  { "id": "demo-patient-001", "displayName": "Demo Patient 001", "age": 47, "city": "Bhopal", "treatmentId": "diabetes-review", "budgetInr": 12000, "status": "Planning" },
+  { "id": "demo-patient-002", "displayName": "Demo Patient 002", "age": 63, "city": "Gwalior", "treatmentId": "cataract-surgery", "budgetInr": 35000, "status": "Active" },
+  { "id": "demo-patient-003", "displayName": "Demo Patient 003", "age": 58, "city": "Indore", "treatmentId": "knee-replacement", "budgetInr": 220000, "status": "Planning" },
+  { "id": "demo-patient-004", "displayName": "Demo Patient 004", "age": 29, "city": "Jaipur", "treatmentId": "normal-delivery", "budgetInr": 50000, "status": "Completed" },
+  { "id": "demo-patient-005", "displayName": "Demo Patient 005", "age": 52, "city": "Lucknow", "treatmentId": "gallbladder", "budgetInr": 95000, "status": "Active" }
+]

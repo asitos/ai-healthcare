@@ -1,0 +1,16 @@
+[
+  { "id": "d-mehta", "name": "Dr. Ananya Mehta", "specialty": "Endocrinology", "hospitalId": "hamidia-bhopal", "experience": 14, "consultationFee": 400 },
+  { "id": "d-sharma", "name": "Dr. Vivek Sharma", "specialty": "Orthopaedics", "hospitalId": "hamidia-bhopal", "experience": 18, "consultationFee": 500 },
+  { "id": "d-khan", "name": "Dr. Farah Khan", "specialty": "Obstetrics & Gynaecology", "hospitalId": "chirayu-bhopal", "experience": 12, "consultationFee": 800 },
+  { "id": "d-patel", "name": "Dr. Rohan Patel", "specialty": "General Surgery", "hospitalId": "chirayu-bhopal", "experience": 11, "consultationFee": 700 },
+  { "id": "d-singh", "name": "Dr. K. P. Singh", "specialty": "Ophthalmology", "hospitalId": "grmc-gwalior", "experience": 20, "consultationFee": 300 },
+  { "id": "d-gupta", "name": "Dr. Nidhi Gupta", "specialty": "Orthopaedics", "hospitalId": "grmc-gwalior", "experience": 10, "consultationFee": 350 },
+  { "id": "d-rao", "name": "Dr. Arjun Rao", "specialty": "Orthopaedics", "hospitalId": "bombay-hospital-indore", "experience": 16, "consultationFee": 1200 },
+  { "id": "d-joshi", "name": "Dr. Pooja Joshi", "specialty": "General Surgery", "hospitalId": "bombay-hospital-indore", "experience": 13, "consultationFee": 900 },
+  { "id": "d-saxena", "name": "Dr. Manish Saxena", "specialty": "Ophthalmology", "hospitalId": "sms-jaipur", "experience": 22, "consultationFee": 400 },
+  { "id": "d-kulkarni", "name": "Dr. Aditi Kulkarni", "specialty": "Obstetrics & Gynaecology", "hospitalId": "sms-jaipur", "experience": 17, "consultationFee": 400 },
+  { "id": "d-verma", "name": "Dr. R. K. Verma", "specialty": "Endocrinology", "hospitalId": "kgmu-lucknow", "experience": 19, "consultationFee": 450 },
+  { "id": "d-kapoor", "name": "Dr. Simran Kapoor", "specialty": "Orthopaedics", "hospitalId": "kgmu-lucknow", "experience": 15, "consultationFee": 500 },
+  { "id": "d-tiwari", "name": "Dr. Shalini Tiwari", "specialty": "Obstetrics & Gynaecology", "hospitalId": "sehore-district", "experience": 9, "consultationFee": 250 },
+  { "id": "d-chauhan", "name": "Dr. Ajay Chauhan", "specialty": "Orthopaedics", "hospitalId": "datia-medical-college", "experience": 12, "consultationFee": 300 }
+]
