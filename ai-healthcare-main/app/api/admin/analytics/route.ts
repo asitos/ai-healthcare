@@ -90,17 +90,125 @@ export async function GET(request: Request) {
     (r: { eventType: string }) => r.eventType === "estimate",
   );
 
+  const pricingStats = db
+    .prepare(
+      `SELECT COUNT(*) AS activePriceOverrides,
+              COUNT(DISTINCT hospital_id) AS facilitiesWithPricing
+       FROM pricing_overrides`,
+    )
+    .get() as unknown as {
+    activePriceOverrides: number;
+    facilitiesWithPricing: number;
+  };
+
   const partnerStats = db
     .prepare(
       `SELECT
          SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS activePartners,
-         SUM(CASE WHEN is_active = 1 AND is_verified = 1 THEN 1 ELSE 0 END) AS verifiedPartners
+         SUM(CASE WHEN is_verified = 1 THEN 1 ELSE 0 END) AS verifiedPartners
        FROM partners`,
     )
     .get() as unknown as {
     activePartners: number | null;
     verifiedPartners: number | null;
   };
+
+  const dailyEventRows = db
+    .prepare(
+      `SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS count
+       FROM facility_events
+       WHERE created_at >= datetime('now', '-29 days')
+       GROUP BY day`,
+    )
+    .all() as unknown as Array<{ day: string; count: number }>;
+
+  const dailyEnquiryRows = db
+    .prepare(
+      `SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS count
+       FROM enquiries
+       WHERE created_at >= datetime('now', '-29 days')
+       GROUP BY day`,
+    )
+    .all() as unknown as Array<{ day: string; count: number }>;
+
+  const eventMap = new Map(dailyEventRows.map((r) => [r.day, r.count]));
+  const enquiryMap = new Map(dailyEnquiryRows.map((r) => [r.day, r.count]));
+
+  const buildSeries = (days: number) => {
+    const formatter = new Intl.DateTimeFormat("en-IN", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+    const now = Date.now();
+    return Array.from({ length: days }, (_, index) => {
+      const d = new Date(now - (days - 1 - index) * 86_400_000);
+      const isoDay = d.toISOString().slice(0, 10);
+      return {
+        date: isoDay,
+        label: formatter.format(d),
+        engagement: eventMap.get(isoDay) ?? 0,
+        enquiries: enquiryMap.get(isoDay) ?? 0,
+      };
+    });
+  };
+
+  const staleCountRow = db
+    .prepare(
+      `SELECT COUNT(*) AS count
+       FROM enquiries
+       WHERE status = 'New'
+         AND created_at < datetime('now', '-24 hours')`,
+    )
+    .get() as unknown as { count: number };
+
+  const staleNewEnquiries = db
+    .prepare(
+      `SELECT e.id, e.hospital_id AS hospitalId, h.name AS hospitalName, h.city,
+              e.patient_name AS patientName, e.created_at AS createdAt
+       FROM enquiries e
+       JOIN hospitals h ON h.id = e.hospital_id
+       WHERE e.status = 'New'
+         AND e.created_at < datetime('now', '-24 hours')
+       ORDER BY e.created_at ASC
+       LIMIT 6`,
+    )
+    .all() as unknown as Array<{
+    id: string;
+    hospitalId: string;
+    hospitalName: string;
+    city: string;
+    patientName: string;
+    createdAt: string;
+  }>;
+
+  const missingPricingCountRow = db
+    .prepare(
+      `SELECT COUNT(*) AS count
+       FROM hospitals h
+       WHERE NOT EXISTS (
+         SELECT 1 FROM pricing_overrides p WHERE p.hospital_id = h.id
+       )`,
+    )
+    .get() as unknown as { count: number };
+
+  const hospitalsMissingPricing = db
+    .prepare(
+      `SELECT h.id AS hospitalId, h.name AS hospitalName, h.city,
+              h.is_verified AS isVerified
+       FROM hospitals h
+       WHERE NOT EXISTS (
+         SELECT 1 FROM pricing_overrides p WHERE p.hospital_id = h.id
+       )
+       ORDER BY h.is_verified DESC, h.rating DESC, h.name ASC
+       LIMIT 5`,
+    )
+    .all() as unknown as Array<{
+    hospitalId: string;
+    hospitalName: string;
+    city: string;
+    isVerified: number;
+  }>;
 
   return Response.json({
     totals: {
@@ -110,6 +218,8 @@ export async function GET(request: Request) {
       views,
       compares,
       estimates,
+      activePriceOverrides: pricingStats?.activePriceOverrides ?? 0,
+      facilitiesWithPricing: pricingStats?.facilitiesWithPricing ?? 0,
       activePartners: partnerStats?.activePartners ?? 0,
       verifiedPartners: partnerStats?.verifiedPartners ?? 0,
     },
@@ -117,5 +227,20 @@ export async function GET(request: Request) {
     enquiriesByHospital,
     eventsByType,
     eventsByHospital,
+    trend: {
+      week: buildSeries(7),
+      month: buildSeries(30),
+    },
+    alerts: {
+      staleNewEnquiriesCount: staleCountRow?.count ?? 0,
+      staleNewEnquiries,
+      hospitalsMissingPricingCount: missingPricingCountRow?.count ?? 0,
+      hospitalsMissingPricing: hospitalsMissingPricing.map((row) => ({
+        hospitalId: row.hospitalId,
+        hospitalName: row.hospitalName,
+        city: row.city,
+        isVerified: Boolean(row.isVerified),
+      })),
+    },
   });
 }
