@@ -53,7 +53,7 @@ type DoctorItem = {
 };
 
 export default function AdminPricingPage() {
-  const { adminKey, ready, saveAdminKey, clearAdminKey } = useAdminKey();
+  const { adminKey, orgSession, ready, saveAdminKey, clearAdminKey } = useAdminKey();
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [treatments, setTreatments] = useState<Treatment[]>([]);
@@ -161,7 +161,12 @@ export default function AdminPricingPage() {
           ),
         );
         setEntries(pricingData.entries);
-        setHospitalId((current) => current || (facilityData.facilities[0]?.id ?? ""));
+        const preferredHospitalId =
+          orgSession?.hospitalId &&
+          facilityData.facilities.some((f) => f.id === orgSession.hospitalId)
+            ? orgSession.hospitalId
+            : (facilityData.facilities[0]?.id ?? "");
+        setHospitalId((current) => current || preferredHospitalId);
         setTreatmentId((current) => current || (healthcare.treatments[0]?.id ?? ""));
       })
       .catch((requestError) => {
@@ -175,7 +180,7 @@ export default function AdminPricingPage() {
         );
       })
       .finally(() => setLoading(false));
-  }, [ready, adminKey]);
+  }, [ready, adminKey, orgSession]);
 
   useEffect(() => {
     if (!ready || !hospitalId) {
@@ -190,7 +195,7 @@ export default function AdminPricingPage() {
       )
       .then((data) => setDoctors(data.doctors))
       .catch(() => setDoctors([]));
-  }, [ready, adminKey, hospitalId]);
+  }, [ready, adminKey, orgSession, hospitalId]);
 
   useEffect(() => {
     if (!currentEntry) {
@@ -512,6 +517,7 @@ export default function AdminPricingPage() {
       <AdminKeyBar
         inputId="admin-key"
         adminKey={adminKey}
+        orgSession={orgSession}
         onSave={saveAdminKey}
         onClear={clearAdminKey}
       />

@@ -97,7 +97,7 @@ const partnerTypeLabels: Record<Partner["type"], string> = {
 };
 
 export default function AdminHome() {
-  const { adminKey, ready, saveAdminKey, clearAdminKey } = useAdminKey();
+  const { adminKey, orgSession, ready, saveAdminKey, clearAdminKey } = useAdminKey();
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [trendRange, setTrendRange] = useState<"week" | "month">("week");
@@ -140,7 +140,7 @@ export default function AdminHome() {
   useEffect(() => {
     if (!ready) return;
     void loadDashboard(adminKey);
-  }, [ready, adminKey, loadDashboard]);
+  }, [ready, adminKey, orgSession, loadDashboard]);
 
   async function approvePartner(partner: Partner) {
     setApprovingId(partner.id);
@@ -258,6 +258,7 @@ export default function AdminHome() {
       <AdminKeyBar
         inputId="admin-home-key"
         adminKey={adminKey}
+        orgSession={orgSession}
         onSave={saveAdminKey}
         onClear={clearAdminKey}
       />

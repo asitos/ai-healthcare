@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 export default function AdminPartnersPage() {
-  const { adminKey, ready, saveAdminKey, clearAdminKey } = useAdminKey();
+  const { adminKey, orgSession, ready, saveAdminKey, clearAdminKey } = useAdminKey();
   const [partners, setPartners] = useState<Partner[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [typeFilter, setTypeFilter] = useState<"" | PartnerType>("");
@@ -91,7 +91,7 @@ export default function AdminPartnersPage() {
   useEffect(() => {
     if (!ready) return;
     void loadPartners(adminKey);
-  }, [ready, adminKey, loadPartners]);
+  }, [ready, adminKey, orgSession, loadPartners]);
 
   async function togglePartnerFlag(
     partner: Partner,
@@ -273,6 +273,7 @@ export default function AdminPartnersPage() {
       <AdminKeyBar
         inputId="admin-partners-key"
         adminKey={adminKey}
+        orgSession={orgSession}
         onSave={saveAdminKey}
         onClear={clearAdminKey}
       />

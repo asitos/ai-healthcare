@@ -32,7 +32,7 @@ type Enquiry = {
 const statuses: EnquiryStatus[] = ["New", "Contacted", "Scheduled", "Closed"];
 
 export default function AdminEnquiriesPage() {
-  const { adminKey, ready, saveAdminKey, clearAdminKey } = useAdminKey();
+  const { adminKey, orgSession, ready, saveAdminKey, clearAdminKey } = useAdminKey();
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [facilities, setFacilities] = useState<Hospital[]>([]);
   const [hospitalFilter, setHospitalFilter] = useState("");
@@ -94,7 +94,7 @@ export default function AdminEnquiriesPage() {
   useEffect(() => {
     if (!ready) return;
     void loadEnquiries(adminKey, hospitalFilter, statusFilter);
-  }, [ready, adminKey, hospitalFilter, statusFilter, loadEnquiries]);
+  }, [ready, adminKey, orgSession, hospitalFilter, statusFilter, loadEnquiries]);
 
   async function saveEnquiry(event: FormEvent, id: string) {
     event.preventDefault();
@@ -155,6 +155,7 @@ export default function AdminEnquiriesPage() {
       <AdminKeyBar
         inputId="admin-enquiries-key"
         adminKey={adminKey}
+        orgSession={orgSession}
         onSave={saveAdminKey}
         onClear={clearAdminKey}
       />
