@@ -1,9 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { readJson } from "@/lib/json";
 import {
-  Bot,
   Languages,
   LoaderCircle,
   MessageCircle,
@@ -556,9 +556,13 @@ export function FloatingAssistant() {
         >
           <header className="flex items-center justify-between border-b border-line bg-white px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-stone text-on-stone">
-                <Bot size={19} />
-              </span>
+              <Image
+                src="/medibot-icon.png"
+                alt=""
+                width={36}
+                height={36}
+                className="h-9 w-9 shrink-0 object-contain"
+              />
               <div>
                 <p className="text-[12px] font-semibold text-ink">MediBot care guide</p>
                 <p className="text-[9px] text-muted">English · हिन्दी · Not a diagnosis</p>

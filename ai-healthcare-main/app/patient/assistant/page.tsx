@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { FormEvent, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { MarkdownContent } from "@/components/markdown-content";
@@ -82,9 +83,13 @@ export default function AssistantPage() {
         <section className="overflow-hidden rounded-[22px] border border-line bg-white shadow-card">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mint text-forest">
-                <Bot size={19} />
-              </span>
+              <Image
+                src="/medibot-icon.png"
+                alt=""
+                width={36}
+                height={36}
+                className="h-9 w-9 shrink-0 object-contain"
+              />
               <div>
                 <p className="text-[13px] font-semibold text-ink">MediBot care guide</p>
                 <p className="mt-0.5 text-[10px] text-muted">Private by default · Not a medical diagnosis</p>

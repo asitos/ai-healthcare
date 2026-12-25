@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -118,9 +119,14 @@ export function AppShell({
           aria-label="MediBot home"
           className="flex items-center gap-3 px-3"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-stone text-on-stone">
-            <HeartPulse size={20} />
-          </span>
+          <Image
+            src="/medibot-icon.png"
+            alt=""
+            width={40}
+            height={40}
+            priority
+            className="h-10 w-10 shrink-0 object-contain"
+          />
           <span>
             <span className="block font-display text-[19px] font-light tracking-tight text-ink">
               MediBot
