@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { BackgroundDna } from "@/components/BackgroundDna";
 import { CarePathwaySection } from "@/components/CarePathwaySection";
@@ -11,7 +12,6 @@ import {
   Bot,
   Building2,
   Check,
-  HeartPulse,
   IndianRupee,
   MapPin,
   ShieldCheck,
@@ -80,9 +80,14 @@ export default function Home() {
       <BackgroundDna />
       <header className="relative z-10 mx-auto flex h-[76px] max-w-[1240px] items-center justify-between border-b border-hairline px-5 md:px-8">
         <Link href="/" className="flex items-center gap-3" aria-label="MediBot home">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-stone text-on-stone">
-            <HeartPulse size={18} />
-          </span>
+          <Image
+            src="/medibot-icon.png"
+            alt=""
+            width={36}
+            height={36}
+            priority
+            className="h-9 w-9 shrink-0 object-contain"
+          />
           <span>
             <span className="block font-display text-[19px] font-light tracking-tight text-ink">
               MediBot
@@ -159,9 +164,13 @@ export default function Home() {
           <div className="rounded-lg border border-hairline bg-surface/95 p-5 shadow-card backdrop-blur-[2px] sm:p-6">
             <div className="border-b border-hairline pb-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sage-pale text-forest">
-                  <HeartPulse size={17} />
-                </span>
+                <Image
+                  src="/medibot-icon.png"
+                  alt=""
+                  width={36}
+                  height={36}
+                  className="h-9 w-9 shrink-0 object-contain"
+                />
                 <div>
                   <p className="text-ui font-semibold text-ink">Your care workspace</p>
                   <p className="text-caption text-ash">Direct links to patient tools</p>
@@ -172,7 +181,7 @@ export default function Home() {
             <div className="grid gap-3 py-4 sm:grid-cols-2">
               <Link
                 href="/patient/assistant"
-                className="group block rounded-lg border border-hairline bg-canvas p-4 transition hover:border-forest/50 hover:shadow-card"
+                className="group block rounded-lg border border-hairline bg-canvas p-4 no-underline transition hover:border-forest/50 hover:shadow-card"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-pale text-forest">
@@ -191,7 +200,7 @@ export default function Home() {
               </Link>
               <Link
                 href="/patient/estimator"
-                className="group block rounded-lg border border-hairline bg-canvas p-4 transition hover:border-gold/60 hover:shadow-card"
+                className="group block rounded-lg border border-hairline bg-canvas p-4 no-underline transition hover:border-gold/60 hover:shadow-card"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold-pale/60 text-espresso">
@@ -212,7 +221,7 @@ export default function Home() {
 
             <Link
               href="/patient/compare"
-              className="group block rounded-lg border border-hairline bg-canvas p-4 transition hover:border-stone/50 hover:shadow-card"
+              className="group block rounded-lg border border-hairline bg-canvas p-4 no-underline transition hover:border-stone/50 hover:shadow-card"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -238,7 +247,7 @@ export default function Home() {
 
             <Link
               href="/patient/emergency"
-              className="mt-3 flex items-start gap-2.5 rounded-md border-l-2 border-error bg-error/5 px-3.5 py-3 transition hover:bg-error/10"
+              className="mt-3 flex items-start gap-2.5 rounded-md border-l-2 border-error bg-error/5 px-3.5 py-3 no-underline transition hover:bg-error/10"
             >
               <Siren size={14} className="mt-0.5 shrink-0 text-error" />
               <p className="text-caption leading-relaxed text-stone">
@@ -255,7 +264,7 @@ export default function Home() {
 
       <CarePathwaySection />
 
-      <section id="how-it-works" className="relative z-10 bg-ink-band/90 text-on-dark">
+      <section id="how-it-works" className="relative z-10 border-t border-hairline/40 bg-ink-band/75 text-on-dark backdrop-blur-[2px]">
         <div className="mx-auto max-w-[1240px] px-5 py-20 md:px-8 md:py-24">
           <div className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
@@ -267,8 +276,7 @@ export default function Home() {
               </h2>
             </div>
             <p className="max-w-[390px] text-ui leading-relaxed text-mute">
-              From a first question to comparing local hospitals, keep the information
-              you need in one calm place.
+              Check symptoms, compare local hospitals, and estimate treatment costs directly.
             </p>
           </div>
 
@@ -277,7 +285,7 @@ export default function Home() {
               <Link
                 key={number}
                 href={href}
-                className="group flex flex-col rounded-lg bg-canvas p-6 text-ink transition hover:-translate-y-0.5"
+                className="group flex flex-col rounded-lg border border-hairline bg-canvas p-6 text-ink no-underline transition hover:-translate-y-0.5 hover:border-forest/50"
               >
                 <div className="flex items-center justify-between">
                   <span className={`flex h-10 w-10 items-center justify-center rounded-full ${badgeClass}`}>
@@ -285,12 +293,12 @@ export default function Home() {
                   </span>
                   <span className="text-caption font-medium text-ash">{number}</span>
                 </div>
-                <h3 className="mt-6 text-body font-semibold text-ink">{title}</h3>
-                <p className="mt-2 flex-1 text-ui leading-relaxed text-stone">
+                <h3 className="mt-6 text-body font-semibold text-ink no-underline">{title}</h3>
+                <p className="mt-2 flex-1 text-ui leading-relaxed text-stone no-underline">
                   {description}
                 </p>
                 <div className="mt-5 flex items-center justify-between border-t border-hairline pt-4">
-                  <span className="text-caption font-semibold text-stone">{label}</span>
+                  <span className="text-caption font-semibold text-stone no-underline">{label}</span>
                   <Check size={14} className="text-olive" />
                 </div>
               </Link>
@@ -301,7 +309,7 @@ export default function Home() {
 
       <section className="relative z-10 mx-auto grid max-w-[1240px] gap-8 px-5 py-16 md:grid-cols-[1fr_auto] md:items-center md:px-8 md:py-20">
         <div className="flex items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface text-stone">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface/90 text-stone">
             <Stethoscope size={19} />
           </span>
           <div>
@@ -317,28 +325,37 @@ export default function Home() {
         </div>
         <Link
           href="/patient"
-          className="inline-flex w-fit items-center gap-2 rounded-full bg-stone px-6 py-3 text-button text-on-stone transition hover:opacity-90"
+          className="inline-flex w-fit items-center gap-2 rounded-full bg-stone px-6 py-3 text-button text-on-stone no-underline transition hover:opacity-90"
         >
-          Enter MediBot <ArrowRight size={15} />
+          Open workspace <ArrowRight size={15} />
         </Link>
       </section>
 
-      <footer className="relative z-10 bg-ink-band-soft/95 text-on-dark">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-5 py-8 text-caption text-mute sm:flex-row sm:items-center sm:justify-between md:px-8">
+      <footer className="relative z-10 border-t border-hairline/60 bg-ink-band-soft/85 text-on-dark backdrop-blur-[2px]">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-5 pb-20 pt-8 text-caption text-mute md:flex-row md:items-center md:justify-between md:px-8 md:pb-8 md:pr-36">
           <div className="flex items-center gap-3">
-            <Link href="/" className="font-display text-[17px] font-light text-on-dark transition hover:opacity-80">
+            <Link href="/" className="font-display text-[17px] font-light text-on-dark no-underline transition hover:opacity-80">
               MediBot
             </Link>
-            <span>· Healthcare navigation prototype</span>
+            <span>· India · English / हिन्दी</span>
           </div>
-          <div className="flex items-center gap-6">
-            <Link href="/patient/emergency" className="transition hover:text-on-dark">
-              Emergency information
+          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/patient/discovery" className="no-underline transition hover:text-on-dark">
+              Discovery
             </Link>
-            <Link href="/admin" className="inline-flex items-center gap-1.5 transition hover:text-on-dark">
-              <Building2 size={13} /> Care teams
+            <Link href="/patient/estimator" className="no-underline transition hover:text-on-dark">
+              Cost Estimator
             </Link>
-          </div>
+            <Link href="/patient/partners" className="no-underline transition hover:text-on-dark">
+              Partners
+            </Link>
+            <Link href="/admin" className="inline-flex items-center gap-1.5 no-underline transition hover:text-on-dark">
+              <Building2 size={13} /> Hospital Admin
+            </Link>
+            <Link href="/patient/emergency" className="no-underline transition hover:text-on-dark">
+              Emergency 112
+            </Link>
+          </nav>
         </div>
       </footer>
     </main>

@@ -330,7 +330,15 @@ export default function HealthcareScroll3D() {
           "radial-gradient(circle at 88% 45%, black 35%, transparent 78%)",
       }}
     >
-      <div ref={containerRef} className="h-full w-full" />
+      <div
+        ref={containerRef}
+        className="h-full w-full"
+        style={{
+          maskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, black 60%, transparent 100%)",
+        }}
+      />
     </div>
   );
 }
