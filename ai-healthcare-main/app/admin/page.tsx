@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { AdminKeyBar, adminAuthHeaders, useAdminKey } from "@/components/admin-key-bar";
 import { AppShell } from "@/components/app-shell";
 import { readJson } from "@/lib/json";
 import {
@@ -20,7 +21,6 @@ import {
   Eye,
   HeartHandshake,
   Inbox,
-  KeyRound,
   LoaderCircle,
 } from "lucide-react";
 
@@ -56,8 +56,8 @@ type AnalyticsData = {
 };
 
 export default function AdminHome() {
+  const { adminKey, ready, saveAdminKey, clearAdminKey } = useAdminKey();
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
-  const [adminKey, setAdminKey] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -67,12 +67,13 @@ export default function AdminHome() {
     try {
       const data = await readJson<AnalyticsData>(
         await fetch("/api/admin/analytics", {
-          headers: key ? { Authorization: `Bearer ${key}` } : undefined,
+          headers: adminAuthHeaders(key, false),
         }),
         "Analytics could not be loaded.",
       );
       setAnalytics(data);
     } catch (requestError) {
+      setAnalytics(null);
       setError(
         requestError instanceof Error
           ? requestError.message
@@ -84,17 +85,9 @@ export default function AdminHome() {
   }, []);
 
   useEffect(() => {
-    const storedKey =
-      window.sessionStorage.getItem("aarogyapath-admin-key") ?? "";
-    setAdminKey(storedKey);
-    void loadAnalytics(storedKey);
-  }, [loadAnalytics]);
-
-  function updateAdminKey(value: string) {
-    setAdminKey(value);
-    if (value) window.sessionStorage.setItem("aarogyapath-admin-key", value);
-    else window.sessionStorage.removeItem("aarogyapath-admin-key");
-  }
+    if (!ready) return;
+    void loadAnalytics(adminKey);
+  }, [ready, adminKey, loadAnalytics]);
 
   const kpis = [
     {
@@ -147,19 +140,16 @@ export default function AdminHome() {
       subtitle="Live patient enquiry counts, engagement events, and facility pricing tools."
     >
       {error && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e4d7] bg-[#fffdf7] p-4">
-          <div className="flex items-center gap-2 text-[11px] text-red-700">
-            <KeyRound size={15} /> {error}
-          </div>
-          <input
-            type="password"
-            value={adminKey}
-            onChange={(event) => updateAdminKey(event.target.value)}
-            placeholder="Enter ADMIN_API_KEY"
-            className="rounded-lg border border-line bg-white px-3 py-1.5 text-[11px] text-ink outline-none focus:border-forest"
-          />
-        </div>
+        <p role="alert" className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-[10px] text-red-700">
+          {error}
+        </p>
       )}
+      <AdminKeyBar
+        inputId="admin-home-key"
+        adminKey={adminKey}
+        onSave={saveAdminKey}
+        onClear={clearAdminKey}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {kpis.map(({ icon: Icon, label, value, detail }) => (

@@ -8,7 +8,9 @@ import { requireAdminKey } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = requireAdminKey(request);
+  if (unauthorized) return unauthorized;
   const db = getDatabase();
   const entries = db
     .prepare(

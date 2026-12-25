@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { MarkdownContent } from "@/components/markdown-content";
+import { readJson } from "@/lib/json";
 import { Bot, LoaderCircle, Send, Sparkles, UserRound } from "lucide-react";
 import type { Language, TriageResult } from "@/lib/ai";
 
@@ -44,12 +45,10 @@ export default function AssistantPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text, language }),
       });
-      const result = (await response.json()) as
-        | TriageResult
-        | { error: string };
-      if (!response.ok || "error" in result) {
-        throw new Error("error" in result ? result.error : "Could not get guidance.");
-      }
+      const result = await readJson<TriageResult>(
+        response,
+        "Could not get guidance.",
+      );
       setMessages((current) => [
         ...current,
         {
@@ -180,7 +179,7 @@ export default function AssistantPage() {
               <button
                 type="submit"
                 disabled={!input.trim() || busy}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-forest text-white transition hover:bg-[#185c47] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Send message"
               >
                 <Send size={15} />

@@ -3,7 +3,7 @@ export function requireAdminKey(request: Request): Response | null {
   if (!expectedKey) {
     if (process.env.NODE_ENV !== "production") return null;
     return Response.json(
-      { error: "Admin writes are disabled until ADMIN_API_KEY is configured." },
+      { error: "Administrator endpoints are disabled until ADMIN_API_KEY is configured." },
       { status: 503 },
     );
   }

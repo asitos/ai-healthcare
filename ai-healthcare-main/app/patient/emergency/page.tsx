@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { readJson } from "@/lib/json";
 import type { City } from "@/lib/types";
 import {
   AlertTriangle,
@@ -57,7 +58,9 @@ export default function EmergencyPage() {
 
   useEffect(() => {
     fetch("/api/healthcare")
-      .then((response) => response.json())
+      .then((response) =>
+        readJson<{ cities: City[] }>(response, "Emergency directory could not be loaded."),
+      )
       .then((result: { cities: City[] }) => {
         setCities(result.cities);
         setCity(result.cities[0]?.name ?? "");
@@ -71,11 +74,9 @@ export default function EmergencyPage() {
     setLoading(true);
     setError("");
     fetch(`/api/emergency?city=${encodeURIComponent(city)}`)
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Emergency directory could not be loaded.");
-        return result as EmergencyResponse;
-      })
+      .then((response) =>
+        readJson<EmergencyResponse>(response, "Emergency directory could not be loaded."),
+      )
       .then((result) => {
         if (active) setData(result);
       })
@@ -120,17 +121,17 @@ export default function EmergencyPage() {
       title="Emergency care, when every minute matters."
       subtitle="Quickly find listed emergency facilities. If someone may be in immediate danger, call India’s emergency number."
     >
-      <section className="mb-5 overflow-hidden rounded-[24px] bg-[#a8453e] p-5 text-white md:p-7">
+      <section className="mb-5 overflow-hidden rounded-lg bg-clay-band p-5 text-on-dark md:p-7">
         <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
           <div className="flex gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15"><Siren size={24} /></span>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-on-dark/15"><Siren size={24} /></span>
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-white/75">Immediate emergency?</p>
-              <h2 className="mt-1 text-[21px] font-semibold">Call 112 now</h2>
-              <p className="mt-1 max-w-[500px] text-[10px] leading-relaxed text-white/80">MediBot is not an emergency service. Do not wait for this directory if someone needs urgent medical help.</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-on-dark/80">Immediate emergency?</p>
+              <h2 className="mt-1 font-display text-[24px] font-light">Call 112 now</h2>
+              <p className="mt-1 max-w-[500px] text-[11px] leading-relaxed text-on-dark/85">MediBot is not an emergency service. Do not wait for this directory if someone needs urgent medical help.</p>
             </div>
           </div>
-          <a href="tel:112" className="inline-flex min-w-[170px] items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-[13px] font-bold text-[#a8453e] shadow-sm hover:bg-[#fff5f3]"><Phone size={17} /> Call 112</a>
+          <a href="tel:112" className="inline-flex min-w-[170px] items-center justify-center gap-2 rounded-full bg-on-dark px-5 py-3 text-[13px] font-bold text-espresso-fixed transition hover:opacity-90"><Phone size={17} /> Call 112</a>
         </div>
       </section>
 
@@ -141,7 +142,7 @@ export default function EmergencyPage() {
             {cities.map((item) => <option key={item.name} value={item.name}>{item.name} · {item.tier}</option>)}
           </select>
         </label>
-        <button onClick={getLocation} className="inline-flex items-center gap-2 rounded-xl border border-[#dce7df] px-3 py-2.5 text-[10px] font-semibold text-forest hover:bg-[#f4f8f5]"><LocateFixed size={14} /> {userLocation ? "Refresh location" : "Use my location"}</button>
+        <button onClick={getLocation} className="inline-flex items-center gap-2 rounded-full border border-stone px-4 py-2.5 text-[11px] font-semibold text-stone transition hover:bg-stone hover:text-on-stone"><LocateFixed size={14} /> {userLocation ? "Refresh location" : "Use my location"}</button>
       </div>
       {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-[10px] text-red-700">{error}</p>}
 

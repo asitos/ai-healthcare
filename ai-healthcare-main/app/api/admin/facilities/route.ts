@@ -32,7 +32,9 @@ function toSlug(name: string, city: string): string {
   return base || "facility";
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = requireAdminKey(request);
+  if (unauthorized) return unauthorized;
   const rows = getDatabase()
     .prepare(
       `SELECT id, name, city, category, address, phone, email, room_types AS roomTypes,

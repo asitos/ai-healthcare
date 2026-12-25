@@ -25,28 +25,35 @@ npm run build
 npm run start
 ```
 
-## Deploy on Railway
+## Deploy on Vercel
 
-1. Push this repository to GitHub and create a Railway project from the
-   `asitos/ai-healthcare` repository.
-2. Deploy it as a Node.js service. Use `npm run build` as the build command and
-   `npm run start` as the start command. The project requires Node.js 22.5 or
-   newer.
-3. Add a Railway volume to the service, mounted at `/data`, then set
-   `DATABASE_PATH=/data/aarogyapath.db` in the service variables. The app creates
-   and seeds the SQLite database on first use. Keep a single service replica:
-   SQLite and a Railway volume are not configured here for shared multi-instance
-   writes.
-4. Set `ADMIN_API_KEY` to a long, unique secret before making the service
-   public. Enter the same key on `/admin` when making administrator changes.
-   Add optional AI provider variables and `GOOGLE_CLOUD_SPEECH_API_KEY` only if
-   you have configured those services.
-5. Redeploy, then verify the site and `/api/healthcare`. Railway provides the
-   public domain from the service's **Networking** settings.
+**Database migration is required first.** This project currently uses
+`node:sqlite` and a local SQLite file. Vercel Functions have read-only
+filesystem access apart from temporary `/tmp` storage, so a SQLite file would
+not persist or be shared between function instances. Move the database layer
+to hosted PostgreSQL before deploying.
 
-The database will persist across deployments only while the volume remains
-attached. Back it up before removing or replacing the volume. This prototype
-has no user accounts; do not enter real patient information.
+1. Create a Postgres database through the Vercel Marketplace (Neon is a
+   supported option) and connect it to the Vercel project. Add its connection
+   string as `DATABASE_URL` for Production, Preview, and Development.
+2. Refactor `lib/database.ts` and its callers to use an async Postgres driver,
+   migrate `data/schema.sql` to Postgres-compatible DDL, and update
+   `scripts/seed-db.ts` to seed that database from the JSON catalogues. Keep
+   database calls in the server/API layer; never expose `DATABASE_URL` to
+   browser code.
+3. Push the repository to GitHub and import it into Vercel. Set the project
+   **Root Directory** to `/ai-healthcare-main`; Vercel should detect Next.js.
+   Keep Vercel's default framework build settings; do not configure a custom
+   start command.
+4. Set `ADMIN_API_KEY` and any optional AI provider variables in Vercel's
+   project environment settings. The local Whisper STT model runs in the
+   browser and does not require a speech API key.
+5. Match the Vercel Function region to the database region, deploy, then verify
+   `/api/healthcare`, `/api/estimate`, and the doctor/patient APIs.
+
+Use the database provider's pooled connection string for serverless requests.
+Do not deploy the current SQLite-backed API before completing the migration.
+This prototype has no user accounts; do not enter real patient information.
 
 To try a hosted model, copy `.env.example` to `.env.local` and set
 `AI_PROVIDER` to `gemini`, `openai`, or `groq`, with the corresponding API key.
@@ -56,8 +63,13 @@ for assistance is processed by that provider; review its data-handling terms.
 
 ### Optional Google Cloud voice (STT + TTS)
 
-The floating assistant works with built-in browser speech by default. To enable
-Google Cloud speech as an opt-in alternative:
+Voice input uses an on-device Whisper Tiny model by default. On first use, the
+browser downloads and caches the quantized model (about 40 MB); recordings are
+transcribed in a web worker and are not uploaded. Spoken replies use the
+browser's system voice. Firefox-based browsers can use this local transcription
+even when they do not support the browser `SpeechRecognition` API.
+
+To enable Google Cloud speech as an opt-in alternative:
 
 1. Create a Google Cloud project and enable **Cloud Speech-to-Text API** and
    **Cloud Text-to-Speech API**.
@@ -85,9 +97,10 @@ configure API quotas and billing alerts in Google Cloud, and review the current
   specialty suggestions, emergency escalation, and an explicit no-diagnosis
   disclaimer.
 - **Floating voice assistant**: available at the bottom-right on every route.
-  It uses browser `SpeechRecognition`/`webkitSpeechRecognition` with `en-IN` or
-  `hi-IN`, and reads replies using the browser's system voice when available.
-  Unsupported browsers retain the text chat.
+  It transcribes English/Hindi audio locally with Whisper Tiny and reads
+  replies using the browser's system voice. The local model downloads on first
+  use; recorded audio stays in the browser. Google Cloud voice is an optional,
+  consent-based alternative.
 - **Cost estimator** at `/patient/estimator`: itemized consultation,
   diagnostics, procedure, medicines, and follow-up ranges. Estimates vary by
   city tier, facility category, room type, and optional facility adjustment.

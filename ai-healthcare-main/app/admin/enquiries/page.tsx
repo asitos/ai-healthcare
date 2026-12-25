@@ -1,13 +1,13 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { AdminKeyBar, adminAuthHeaders, useAdminKey } from "@/components/admin-key-bar";
 import { AppShell } from "@/components/app-shell";
 import { readJson } from "@/lib/json";
 import type { Hospital } from "@/lib/types";
 import {
   CheckCircle2,
   Inbox,
-  KeyRound,
   LoaderCircle,
   PhoneCall,
   Save,
@@ -31,14 +31,8 @@ type Enquiry = {
 
 const statuses: EnquiryStatus[] = ["New", "Contacted", "Scheduled", "Closed"];
 
-function authHeaders(key: string) {
-  return {
-    "Content-Type": "application/json",
-    ...(key ? { Authorization: `Bearer ${key}` } : {}),
-  };
-}
-
 export default function AdminEnquiriesPage() {
+  const { adminKey, ready, saveAdminKey, clearAdminKey } = useAdminKey();
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [facilities, setFacilities] = useState<Hospital[]>([]);
   const [hospitalFilter, setHospitalFilter] = useState("");
@@ -46,7 +40,6 @@ export default function AdminEnquiriesPage() {
   const [drafts, setDrafts] = useState<
     Record<string, { status: EnquiryStatus; adminNote: string }>
   >({});
-  const [adminKey, setAdminKey] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState("");
   const [error, setError] = useState("");
@@ -62,7 +55,7 @@ export default function AdminEnquiriesPage() {
         if (status) query.set("status", status);
         const result = await readJson<{ enquiries: Enquiry[] }>(
           await fetch(`/api/admin/enquiries?${query}`, {
-            headers: authHeaders(key),
+            headers: adminAuthHeaders(key, false),
           }),
           "Enquiries could not be loaded.",
         );
@@ -76,6 +69,7 @@ export default function AdminEnquiriesPage() {
           ),
         );
       } catch (requestError) {
+        setEnquiries([]);
         setError(
           requestError instanceof Error
             ? requestError.message
@@ -89,9 +83,6 @@ export default function AdminEnquiriesPage() {
   );
 
   useEffect(() => {
-    const storedKey =
-      window.sessionStorage.getItem("aarogyapath-admin-key") ?? "";
-    setAdminKey(storedKey);
     fetch("/api/facilities")
       .then((res) =>
         readJson<{ facilities: Hospital[] }>(res, "Facilities could not be loaded."),
@@ -101,14 +92,9 @@ export default function AdminEnquiriesPage() {
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
     void loadEnquiries(adminKey, hospitalFilter, statusFilter);
-  }, [adminKey, hospitalFilter, statusFilter, loadEnquiries]);
-
-  function updateAdminKey(value: string) {
-    setAdminKey(value);
-    if (value) window.sessionStorage.setItem("aarogyapath-admin-key", value);
-    else window.sessionStorage.removeItem("aarogyapath-admin-key");
-  }
+  }, [ready, adminKey, hospitalFilter, statusFilter, loadEnquiries]);
 
   async function saveEnquiry(event: FormEvent, id: string) {
     event.preventDefault();
@@ -121,7 +107,7 @@ export default function AdminEnquiriesPage() {
       await readJson(
         await fetch("/api/admin/enquiries", {
           method: "PATCH",
-          headers: authHeaders(adminKey),
+          headers: adminAuthHeaders(adminKey),
           body: JSON.stringify({
             id,
             status: draft.status,
@@ -166,26 +152,12 @@ export default function AdminEnquiriesPage() {
         </p>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-[#e7e4d7] bg-[#fffdf7] p-4">
-        <KeyRound size={16} className="text-[#9b7a3d]" />
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="admin-enquiries-key" className="text-[10px] font-semibold text-ink">
-            Administrator access key
-          </label>
-          <p className="mt-0.5 text-[9px] text-muted">
-            Local development allows demo writes. Production requires ADMIN_API_KEY.
-          </p>
-        </div>
-        <input
-          id="admin-enquiries-key"
-          type="password"
-          autoComplete="current-password"
-          value={adminKey}
-          onChange={(event) => updateAdminKey(event.target.value)}
-          placeholder="Enter configured key"
-          className="w-full max-w-[280px] rounded-lg border border-line bg-white px-3 py-2 text-[10px] text-ink outline-none focus:border-forest"
-        />
-      </div>
+      <AdminKeyBar
+        inputId="admin-enquiries-key"
+        adminKey={adminKey}
+        onSave={saveAdminKey}
+        onClear={clearAdminKey}
+      />
 
       <div className="mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4 shadow-card">
         <label className="min-w-[220px] flex-1 text-[10px] font-semibold text-stone">

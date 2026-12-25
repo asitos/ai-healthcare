@@ -1,12 +1,12 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { AdminKeyBar, adminAuthHeaders, useAdminKey } from "@/components/admin-key-bar";
 import { AppShell } from "@/components/app-shell";
 import { readJson } from "@/lib/json";
 import type { City, Partner, PartnerType } from "@/lib/types";
 import {
   CheckCircle2,
-  KeyRound,
   LoaderCircle,
   Pencil,
   Plus,
@@ -14,20 +14,13 @@ import {
   Trash2,
 } from "lucide-react";
 
-function authHeaders(key: string) {
-  return {
-    "Content-Type": "application/json",
-    ...(key ? { Authorization: `Bearer ${key}` } : {}),
-  };
-}
-
 export default function AdminPartnersPage() {
+  const { adminKey, ready, saveAdminKey, clearAdminKey } = useAdminKey();
   const [partners, setPartners] = useState<Partner[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [typeFilter, setTypeFilter] = useState<"" | PartnerType>("");
   const [cityFilter, setCityFilter] = useState("");
   const [query, setQuery] = useState("");
-  const [adminKey, setAdminKey] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -64,12 +57,13 @@ export default function AdminPartnersPage() {
         if (query.trim()) params.set("q", query.trim());
         const data = await readJson<{ partners: Partner[] }>(
           await fetch(`/api/admin/partners?${params}`, {
-            headers: authHeaders(key),
+            headers: adminAuthHeaders(key, false),
           }),
           "Partners could not be loaded.",
         );
         setPartners(data.partners);
       } catch (requestError) {
+        setPartners([]);
         setError(
           requestError instanceof Error
             ? requestError.message
@@ -83,9 +77,6 @@ export default function AdminPartnersPage() {
   );
 
   useEffect(() => {
-    const storedKey =
-      window.sessionStorage.getItem("aarogyapath-admin-key") ?? "";
-    setAdminKey(storedKey);
     fetch("/api/healthcare")
       .then((res) =>
         readJson<{ cities: City[] }>(res, "Cities could not be loaded."),
@@ -98,14 +89,9 @@ export default function AdminPartnersPage() {
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
     void loadPartners(adminKey);
-  }, [adminKey, loadPartners]);
-
-  function updateAdminKey(value: string) {
-    setAdminKey(value);
-    if (value) window.sessionStorage.setItem("aarogyapath-admin-key", value);
-    else window.sessionStorage.removeItem("aarogyapath-admin-key");
-  }
+  }, [ready, adminKey, loadPartners]);
 
   async function togglePartnerFlag(
     partner: Partner,
@@ -119,7 +105,7 @@ export default function AdminPartnersPage() {
       const result = await readJson<{ partner: Partner }>(
         await fetch("/api/admin/partners", {
           method: "PATCH",
-          headers: authHeaders(adminKey),
+          headers: adminAuthHeaders(adminKey),
           body: JSON.stringify({ id: partner.id, [field]: nextVal }),
         }),
         "Partner status could not be updated.",
@@ -150,7 +136,7 @@ export default function AdminPartnersPage() {
       const result = await readJson<{ partner: Partner }>(
         await fetch("/api/admin/partners", {
           method: "POST",
-          headers: authHeaders(adminKey),
+          headers: adminAuthHeaders(adminKey),
           body: JSON.stringify({
             name: newName.trim(),
             type: newType,
@@ -210,7 +196,7 @@ export default function AdminPartnersPage() {
       const result = await readJson<{ partner: Partner }>(
         await fetch("/api/admin/partners", {
           method: "PATCH",
-          headers: authHeaders(adminKey),
+          headers: adminAuthHeaders(adminKey),
           body: JSON.stringify({
             id,
             name: editName.trim(),
@@ -250,7 +236,7 @@ export default function AdminPartnersPage() {
       await readJson(
         await fetch(`/api/admin/partners?id=${encodeURIComponent(partner.id)}`, {
           method: "DELETE",
-          headers: authHeaders(adminKey),
+          headers: adminAuthHeaders(adminKey),
         }),
         "Partner could not be deleted.",
       );
@@ -284,26 +270,12 @@ export default function AdminPartnersPage() {
         </p>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-[#e7e4d7] bg-[#fffdf7] p-4">
-        <KeyRound size={16} className="text-[#9b7a3d]" />
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="admin-partners-key" className="text-[10px] font-semibold text-ink">
-            Administrator access key
-          </label>
-          <p className="mt-0.5 text-[9px] text-muted">
-            Local development allows demo writes. Production requires ADMIN_API_KEY.
-          </p>
-        </div>
-        <input
-          id="admin-partners-key"
-          type="password"
-          autoComplete="current-password"
-          value={adminKey}
-          onChange={(event) => updateAdminKey(event.target.value)}
-          placeholder="Enter configured key"
-          className="w-full max-w-[280px] rounded-lg border border-line bg-white px-3 py-2 text-[10px] text-ink outline-none focus:border-forest"
-        />
-      </div>
+      <AdminKeyBar
+        inputId="admin-partners-key"
+        adminKey={adminKey}
+        onSave={saveAdminKey}
+        onClear={clearAdminKey}
+      />
 
       <div className="mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4 shadow-card">
         <label className="min-w-[180px] flex-1 text-[10px] font-semibold text-stone">

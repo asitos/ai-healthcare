@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { readJson } from "@/lib/json";
 import {
   Bot,
   Languages,
@@ -111,10 +112,12 @@ export function FloatingAssistant() {
     );
     let active = true;
     fetch("/api/speech/config")
-      .then((response) => {
-        if (!response.ok) throw new Error("Speech configuration could not be loaded.");
-        return response.json();
-      })
+      .then((response) =>
+        readJson<{ googleCloudEnabled: boolean }>(
+          response,
+          "Speech configuration could not be loaded.",
+        ),
+      )
       .then((config: { googleCloudEnabled: boolean }) => {
         if (!active) return;
         setGoogleCloudEnabled(config.googleCloudEnabled);
@@ -188,7 +191,7 @@ export function FloatingAssistant() {
   function getLocalSpeechWorker() {
     if (localSpeechWorkerRef.current) return localSpeechWorkerRef.current;
     const worker = new Worker(
-      new URL("./speech-recognition.worker.ts", import.meta.url),
+      new URL("./speech-recognition.worker.js", import.meta.url),
       { type: "module" },
     );
     worker.onmessage = (event: MessageEvent<LocalSpeechResponse>) => {
@@ -301,12 +304,10 @@ export function FloatingAssistant() {
         method: "POST",
         body: formData,
       });
-      const result = (await response.json()) as
-        | { transcript: string }
-        | { error: string };
-      if (!response.ok || "error" in result) {
-        throw new Error("error" in result ? result.error : "Speech recognition failed.");
-      }
+      const result = await readJson<{ transcript: string }>(
+        response,
+        "Speech recognition failed.",
+      );
       setInput((current) =>
         current ? `${current} ${result.transcript}` : result.transcript,
       );
@@ -444,8 +445,7 @@ export function FloatingAssistant() {
           body: JSON.stringify({ text, language }),
         });
         if (!response.ok) {
-          const result = (await response.json()) as { error?: string };
-          throw new Error(result.error || "Cloud speech could not synthesize the reply.");
+          await readJson(response, "Cloud speech could not synthesize the reply.");
         }
         const url = URL.createObjectURL(await response.blob());
         const audio = new Audio(url);
@@ -518,12 +518,10 @@ export function FloatingAssistant() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text, language }),
       });
-      const result = (await response.json()) as
-        | TriageResult
-        | { error: string };
-      if (!response.ok || "error" in result) {
-        throw new Error("error" in result ? result.error : "Could not get guidance.");
-      }
+      const result = await readJson<TriageResult>(
+        response,
+        "Could not get guidance.",
+      );
       setMessages((current) => [
         ...current,
         {
@@ -558,7 +556,7 @@ export function FloatingAssistant() {
         >
           <header className="flex items-center justify-between border-b border-line bg-white px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-stone text-on-stone">
                 <Bot size={19} />
               </span>
               <div>
@@ -606,7 +604,7 @@ export function FloatingAssistant() {
               <div
                 key={`${message.role}-${index}`}
                 className={`max-w-[92%] rounded-2xl px-3 py-2.5 text-[10px] leading-relaxed ${message.role === "user"
-                    ? "self-end rounded-tr-md bg-forest text-white"
+                    ? "self-end rounded-tr-md bg-forest-band text-white"
                     : "self-start rounded-tl-md border border-line bg-white text-[#52645d]"
                   }`}
               >
@@ -637,7 +635,7 @@ export function FloatingAssistant() {
                       }
                     }}
                     aria-label="Read reply aloud"
-                    className="mt-2 flex items-center gap-1 text-[8px] font-medium text-forest hover:underline"
+                    className="mt-2 flex items-center gap-1 text-[8px] font-medium text-stone hover:underline"
                   >
                     {speaking ? <VolumeX size={11} /> : <Volume2 size={11} />}
                     {speaking ? "Stop voice" : "Read aloud"}
@@ -696,7 +694,7 @@ export function FloatingAssistant() {
                 type="submit"
                 disabled={!input.trim() || busy}
                 aria-label="Send message"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-forest text-white hover:bg-[#185c47] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone text-on-stone transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Send size={13} />
               </button>
@@ -743,7 +741,7 @@ export function FloatingAssistant() {
         onClick={() => (open ? closeAssistant() : setOpen(true))}
         aria-label={open ? "Close care assistant" : "Open care assistant"}
         aria-expanded={open}
-        className="ml-auto flex items-center gap-2 rounded-lg bg-forest px-4 py-3 text-white shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition hover:-translate-y-0.5 hover:bg-[#185c47]"
+        className="ml-auto flex items-center gap-2 rounded-full bg-stone px-5 py-3 text-on-stone shadow-card transition hover:-translate-y-0.5 hover:opacity-95"
       >
         {open ? <X size={18} /> : <MessageCircle size={19} />}
         <span className="text-[11px] font-semibold">

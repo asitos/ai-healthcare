@@ -1,0 +1,199 @@
+/* Design tokens from DESIGN.md: oura (Light warm paper + Dark ink-band). */
+:root {
+  color-scheme: light;
+
+  /* RGB triplets for Tailwind opacity modifiers */
+  --rgb-primary: 42 114 222;
+  --rgb-on-primary: 255 255 255;
+  --rgb-stone: 74 71 65;
+  --rgb-on-stone: 255 255 255;
+  --rgb-clay: 107 68 61;
+  --rgb-espresso: 57 34 30;
+  --rgb-gold: 175 117 27;
+  --rgb-ochre: 188 146 76;
+  --rgb-gold-soft: 221 170 97;
+  --rgb-gold-pale: 221 190 120;
+  --rgb-gold-deep: 104 77 7;
+  --rgb-forest: 34 66 40;
+  --rgb-olive: 92 111 93;
+  --rgb-sage: 132 150 113;
+  --rgb-sage-mute: 123 136 109;
+  --rgb-sage-pale: 206 212 184;
+  --rgb-canvas: 247 241 232;
+  --rgb-surface: 255 255 255;
+  --rgb-surface-grey: 236 236 236;
+  --rgb-silver: 204 202 199;
+  --rgb-ink-band: 0 0 0;
+  --rgb-ink-band-soft: 25 25 28;
+  --rgb-ink: 28 27 26;
+  --rgb-ash: 131 130 128;
+  --rgb-mute: 168 165 160;
+  --rgb-on-dark: 255 255 255;
+  --rgb-hairline: 225 220 211;
+  --rgb-error: 227 58 34;
+
+  /* Colors */
+  --color-primary: #2a72de;
+  --color-on-primary: #ffffff;
+  --color-stone: #4a4741;
+  --color-on-stone: #ffffff;
+  --color-clay: #6b443d;
+  --color-espresso: #39221e;
+  --color-gold: #af751b;
+  --color-ochre: #bc924c;
+  --color-gold-soft: #ddaa61;
+  --color-gold-pale: #ddbe78;
+  --color-gold-deep: #684d07;
+  --color-forest: #224228;
+  --color-olive: #5c6f5d;
+  --color-sage: #849671;
+  --color-sage-mute: #7b886d;
+  --color-sage-pale: #ced4b8;
+  --color-canvas: #f7f1e8;
+  --color-surface: #ffffff;
+  --color-surface-grey: #ececec;
+  --color-silver: #cccac7;
+  --color-ink-band: #000000;
+  --color-ink-band-soft: #19191c;
+  --color-ink: #1c1b1a;
+  --color-ash: #838280;
+  --color-mute: #a8a5a0;
+  --color-on-dark: #ffffff;
+  --color-hairline: #e1dcd3;
+  --color-error: #e33a22;
+
+  /* Font families (Fraunces + Hanken Grotesk per DESIGN.md substitution note) */
+  --font-display: var(--font-editorial), Georgia, serif;
+  --font-display-2: var(--font-editorial), Georgia, serif;
+  --font-heading-1: var(--font-editorial), Georgia, serif;
+  --font-heading-2: var(--font-editorial), Georgia, serif;
+  --font-heading-3: var(--font-grotesque), system-ui, sans-serif;
+  --font-title: var(--font-grotesque), system-ui, sans-serif;
+  --font-lead: var(--font-editorial), Georgia, serif;
+  --font-body-lg: var(--font-grotesque), system-ui, sans-serif;
+  --font-body: var(--font-grotesque), system-ui, sans-serif;
+  --font-body-sm: var(--font-grotesque), system-ui, sans-serif;
+  --font-button: var(--font-grotesque), system-ui, sans-serif;
+  --font-ui: var(--font-grotesque), system-ui, sans-serif;
+  --font-caption: var(--font-grotesque), system-ui, sans-serif;
+  --font-eyebrow: var(--font-grotesque), system-ui, sans-serif;
+
+  /* Type scale */
+  --text-display: 110px;
+  --leading-display: 1.08;
+  --tracking-display: 0;
+  --font-weight-display: 300;
+  --text-display-2: 80px;
+  --leading-display-2: 1.12;
+  --tracking-display-2: 0;
+  --font-weight-display-2: 300;
+  --text-heading-1: 68px;
+  --leading-heading-1: 1.12;
+  --tracking-heading-1: 0;
+  --font-weight-heading-1: 300;
+  --text-heading-2: 40px;
+  --leading-heading-2: 1.15;
+  --tracking-heading-2: 0;
+  --font-weight-heading-2: 300;
+  --text-heading-3: 40px;
+  --leading-heading-3: 1.25;
+  --tracking-heading-3: 0;
+  --font-weight-heading-3: 400;
+  --text-title: 32px;
+  --leading-title: 1.25;
+  --tracking-title: 0;
+  --font-weight-title: 400;
+  --text-lead: 24px;
+  --leading-lead: 1.25;
+  --tracking-lead: 0;
+  --font-weight-lead: 300;
+  --text-body-lg: 20px;
+  --leading-body-lg: 1.5;
+  --tracking-body-lg: 0;
+  --font-weight-body-lg: 400;
+  --text-body: 18px;
+  --leading-body: 1.5;
+  --tracking-body: 0;
+  --font-weight-body: 400;
+  --text-body-sm: 16px;
+  --leading-body-sm: 1.5;
+  --tracking-body-sm: 0;
+  --font-weight-body-sm: 400;
+  --text-button: 16px;
+  --leading-button: 1;
+  --tracking-button: 0;
+  --font-weight-button: 600;
+  --text-ui: 14px;
+  --leading-ui: 1.4;
+  --tracking-ui: 0;
+  --font-weight-ui: 400;
+  --text-caption: 13px;
+  --leading-caption: 1.4;
+  --tracking-caption: 0;
+  --font-weight-caption: 400;
+  --text-eyebrow: 12px;
+  --leading-eyebrow: 1.2;
+  --tracking-eyebrow: 1px;
+  --font-weight-eyebrow: 700;
+
+  /* Radius */
+  --radius-none: 0px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 24px;
+  --radius-xl: 40px;
+  --radius-full: 9999px;
+
+  /* Spacing */
+  --spacing-xxs: 4px;
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --rgb-stone: 214 208 198;
+  --rgb-on-stone: 28 27 26;
+  --rgb-clay: 214 140 126;
+  --rgb-espresso: 245 217 166;
+  --rgb-gold: 221 170 97;
+  --rgb-ochre: 221 190 120;
+  --rgb-gold-pale: 74 58 29;
+  --rgb-forest: 158 189 143;
+  --rgb-olive: 148 168 135;
+  --rgb-sage: 148 168 135;
+  --rgb-sage-pale: 45 56 42;
+  --rgb-canvas: 18 17 16;
+  --rgb-surface: 28 27 26;
+  --rgb-surface-grey: 38 37 35;
+  --rgb-silver: 74 71 65;
+  --rgb-ink: 247 241 232;
+  --rgb-ash: 158 154 147;
+  --rgb-hairline: 48 45 41;
+  --rgb-error: 242 118 100;
+
+  --color-stone: #d6d0c6;
+  --color-on-stone: #1c1b1a;
+  --color-clay: #d68c7e;
+  --color-espresso: #f5d9a6;
+  --color-gold: #ddaa61;
+  --color-ochre: #ddbe78;
+  --color-gold-pale: #4a3a1d;
+  --color-forest: #9ebd8f;
+  --color-olive: #94a887;
+  --color-sage: #94a887;
+  --color-sage-pale: #2d382a;
+  --color-canvas: #121110;
+  --color-surface: #1c1b1a;
+  --color-surface-grey: #262523;
+  --color-silver: #4a4741;
+  --color-ink: #f7f1e8;
+  --color-ash: #9e9a93;
+  --color-hairline: #302d29;
+  --color-error: #f27664;
+}

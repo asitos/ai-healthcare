@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { AppShell } from "@/components/app-shell";
+import { readJson } from "@/lib/json";
 import type { CostEstimate } from "@/lib/healthcare";
 import type { City, HospitalCategory, RoomType, Treatment } from "@/lib/types";
 import { CheckCircle2, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
@@ -48,8 +49,18 @@ export default function EstimatorPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch("/api/healthcare").then((response) => response.json()),
-      fetch("/api/facilities?city=Bhopal").then((response) => response.json()),
+      fetch("/api/healthcare").then((response) =>
+        readJson<{ cities: City[]; treatments: Treatment[] }>(
+          response,
+          "Could not load the pricing catalogue.",
+        ),
+      ),
+      fetch("/api/facilities?city=Bhopal").then((response) =>
+        readJson<{ facilities: FacilityOption[] }>(
+          response,
+          "Facility list could not be loaded.",
+        ),
+      ),
     ])
       .then(([healthcare, facilityData]) => {
         if (!active) return;
@@ -74,10 +85,12 @@ export default function EstimatorPage() {
     if (!city) return;
     let active = true;
     fetch(`/api/facilities?city=${encodeURIComponent(city)}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Facility list could not be loaded.");
-        return response.json();
-      })
+      .then((response) =>
+        readJson<{ facilities: FacilityOption[] }>(
+          response,
+          "Facility list could not be loaded.",
+        ),
+      )
       .then((data: { facilities: FacilityOption[] }) => {
         if (active) {
           setFacilities(data.facilities);
@@ -107,10 +120,10 @@ export default function EstimatorPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ treatmentId, city, category, roomType, hospitalId: hospitalId || undefined }),
       });
-      const result = (await response.json()) as CostEstimate | { error: string };
-      if (!response.ok || "error" in result) {
-        throw new Error("error" in result ? result.error : "Estimate could not be calculated.");
-      }
+      const result = await readJson<CostEstimate>(
+        response,
+        "Estimate could not be calculated.",
+      );
       setEstimate(result);
     } catch (requestError) {
       setError(
@@ -214,7 +227,7 @@ export default function EstimatorPage() {
               <button
                 type="submit"
                 disabled={loadingData || estimating || !treatmentId || !city}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-forest px-4 py-3 text-[12px] font-semibold text-white hover:bg-[#185c47] disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-[13px] font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-50"
               >
                 {estimating && <LoaderCircle size={15} className="animate-spin" />}
                 {estimating ? "Calculating…" : "Calculate estimate"}
@@ -265,15 +278,15 @@ export default function EstimatorPage() {
                 <div className="mt-5 h-[190px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 12, bottom: 4, left: 8 }}>
-                      <CartesianGrid stroke="#2b393d" horizontal={false} />
+                      <CartesianGrid stroke="var(--color-hairline)" horizontal={false} />
                       <XAxis type="number" hide />
-                      <YAxis type="category" dataKey="name" width={142} tick={{ fontSize: 10, fill: "#9eacb0" }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" width={142} tick={{ fontSize: 10, fill: "var(--color-stone)" }} axisLine={false} tickLine={false} />
                       <Tooltip
                         formatter={(value, name) => [inr(Number(value)), name === "min" ? "Minimum" : "Range above minimum"]}
-                        contentStyle={{ borderRadius: 6, borderColor: "#2b393d", backgroundColor: "#121a1e", color: "#e6edef", fontSize: 12 }}
+                        contentStyle={{ borderRadius: 12, borderColor: "#4a4741", backgroundColor: "#19191c", color: "#ffffff", fontSize: 12 }}
                       />
-                      <Bar dataKey="min" stackId="cost" fill="#54c6a4" radius={[4, 0, 0, 4]} />
-                      <Bar dataKey="range" stackId="cost" fill="#24483d" radius={[0, 4, 4, 0]} />
+                      <Bar dataKey="min" stackId="cost" fill="var(--color-forest)" radius={[4, 0, 0, 4]} />
+                      <Bar dataKey="range" stackId="cost" fill="var(--color-sage-pale)" radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

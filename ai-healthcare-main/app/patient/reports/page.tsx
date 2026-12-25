@@ -4,6 +4,7 @@ import { ChangeEvent, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { MarkdownContent } from "@/components/markdown-content";
 import { extractReportText } from "@/lib/report-extract";
+import { readJson } from "@/lib/json";
 import type { Language } from "@/lib/ai";
 import {
   AlertCircle,
@@ -68,10 +69,10 @@ export default function ReportReaderPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: extractedText, language }),
       });
-      const result = (await response.json()) as ReportSummary | { error: string };
-      if (!response.ok || "error" in result) {
-        throw new Error("error" in result ? result.error : "Summary could not be generated.");
-      }
+      const result = await readJson<ReportSummary>(
+        response,
+        "Summary could not be generated.",
+      );
       setSummary(result);
     } catch (requestError) {
       setError(
@@ -125,7 +126,7 @@ export default function ReportReaderPage() {
               <textarea readOnly value={extractedText} rows={8} className="w-full resize-y rounded-xl border border-line bg-[#fbfcfb] p-3 text-[10px] leading-relaxed text-[#52645d] outline-none" />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[9px] text-muted">Review the extracted text before requesting a summary.</p>
-                <button onClick={() => void summarize()} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-[10px] font-semibold text-white hover:bg-[#185c47] disabled:opacity-50"><Sparkles size={14} /> Summarize report</button>
+                <button onClick={() => void summarize()} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[11px] font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-50"><Sparkles size={14} /> Summarize report</button>
               </div>
             </div>
           )}

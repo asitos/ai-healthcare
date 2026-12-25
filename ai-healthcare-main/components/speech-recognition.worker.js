@@ -1,23 +1,20 @@
-import {
-  pipeline,
-  type AutomaticSpeechRecognitionPipeline,
-} from "@huggingface/transformers";
-import type {
-  LocalSpeechRequest,
-  LocalSpeechResponse,
-} from "@/lib/local-speech";
+// @ts-check
+import { pipeline } from "@huggingface/transformers";
 
 const modelId = "onnx-community/whisper-tiny";
 const modelRevision = "ff4177021cc41f7db950912b73ea4fdf7d01d8e7";
-let transcriberPromise: Promise<AutomaticSpeechRecognitionPipeline> | null = null;
+/** @type {Promise<import("@huggingface/transformers").AutomaticSpeechRecognitionPipeline> | null} */
+let transcriberPromise = null;
 
-function getTranscriber(requestId: number) {
+/** @param {number} requestId */
+function getTranscriber(requestId) {
   if (!transcriberPromise) {
     transcriberPromise = pipeline(
       "automatic-speech-recognition",
       modelId,
       {
         revision: modelRevision,
+        device: "wasm",
         dtype: "q4",
         progress_callback: (progress) => {
           const message =
@@ -26,14 +23,14 @@ function getTranscriber(requestId: number) {
               : progress.status === "progress_total"
                 ? `Downloading local speech model (${Math.round(progress.progress)}%)…`
                 : "Loading local speech model…";
-          self.postMessage({
+          self.postMessage(/** @type {import("../lib/local-speech").LocalSpeechResponse} */ ({
             id: requestId,
             type: "progress",
             message,
-          } satisfies LocalSpeechResponse);
+          }));
         },
       },
-    ).catch((error: unknown) => {
+    ).catch((error) => {
       transcriberPromise = null;
       throw error;
     });
@@ -41,8 +38,9 @@ function getTranscriber(requestId: number) {
   return transcriberPromise;
 }
 
-self.onmessage = (event: MessageEvent<LocalSpeechRequest>) => {
-  const { id, audio, language } = event.data;
+self.onmessage = (event) => {
+  const { id, audio, language } =
+    /** @type {import("../lib/local-speech").LocalSpeechRequest} */ (event.data);
   void (async () => {
     try {
       const transcriber = await getTranscriber(id);
@@ -52,20 +50,20 @@ self.onmessage = (event: MessageEvent<LocalSpeechRequest>) => {
       });
       const transcript = result.text.trim();
       if (!transcript) throw new Error("No speech was recognized. Try a clearer recording.");
-      self.postMessage({
+      self.postMessage(/** @type {import("../lib/local-speech").LocalSpeechResponse} */ ({
         id,
         type: "result",
         transcript,
-      } satisfies LocalSpeechResponse);
+      }));
     } catch (error) {
-      self.postMessage({
+      self.postMessage(/** @type {import("../lib/local-speech").LocalSpeechResponse} */ ({
         id,
         type: "error",
         message:
           error instanceof Error
             ? error.message
             : "On-device speech recognition failed.",
-      } satisfies LocalSpeechResponse);
+      }));
     }
   })();
 };

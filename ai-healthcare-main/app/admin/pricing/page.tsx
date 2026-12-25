@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { AdminKeyBar, adminAuthHeaders, useAdminKey } from "@/components/admin-key-bar";
 import { AppShell } from "@/components/app-shell";
 import { readJson } from "@/lib/json";
 import type { City, Hospital, HospitalCategory, RoomType, Treatment } from "@/lib/types";
@@ -9,7 +10,6 @@ import {
   CheckCircle2,
   Clock3,
   IndianRupee,
-  KeyRound,
   LoaderCircle,
   Plus,
   RotateCcw,
@@ -52,14 +52,8 @@ type DoctorItem = {
   consultationFee: number;
 };
 
-function headers(key: string) {
-  return {
-    "Content-Type": "application/json",
-    ...(key ? { Authorization: `Bearer ${key}` } : {}),
-  };
-}
-
 export default function AdminPricingPage() {
+  const { adminKey, ready, saveAdminKey, clearAdminKey } = useAdminKey();
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [treatments, setTreatments] = useState<Treatment[]>([]);
@@ -83,7 +77,6 @@ export default function AdminPricingPage() {
   const [multiplier, setMultiplier] = useState(1);
   const [minOverride, setMinOverride] = useState("");
   const [maxOverride, setMaxOverride] = useState("");
-  const [adminKey, setAdminKey] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingPrice, setSavingPrice] = useState(false);
   const [resettingPrice, setResettingPrice] = useState(false);
@@ -112,8 +105,10 @@ export default function AdminPricingPage() {
   );
 
   useEffect(() => {
-    const storedKey = window.sessionStorage.getItem("aarogyapath-admin-key") ?? "";
-    setAdminKey(storedKey);
+    if (!ready) return;
+    setLoading(true);
+    setError("");
+    const authHeaders = adminAuthHeaders(adminKey, false);
     Promise.all([
       fetch("/api/healthcare").then((response) =>
         readJson<{ cities: City[]; treatments: Treatment[] }>(
@@ -121,7 +116,7 @@ export default function AdminPricingPage() {
           "Treatments could not be loaded.",
         ),
       ),
-      fetch("/api/admin/facilities").then((response) =>
+      fetch("/api/admin/facilities", { headers: authHeaders }).then((response) =>
         readJson<{
           serviceOptions: string[];
           roomOptions: RoomType[];
@@ -129,7 +124,7 @@ export default function AdminPricingPage() {
           facilities: Facility[];
         }>(response, "Facility settings could not be loaded."),
       ),
-      fetch("/api/admin/pricing").then((response) =>
+      fetch("/api/admin/pricing", { headers: authHeaders }).then((response) =>
         readJson<{ entries: PricingEntry[] }>(
           response,
           "Pricing entries could not be loaded.",
@@ -166,25 +161,36 @@ export default function AdminPricingPage() {
           ),
         );
         setEntries(pricingData.entries);
-        setHospitalId(facilityData.facilities[0]?.id ?? "");
-        setTreatmentId(healthcare.treatments[0]?.id ?? "");
+        setHospitalId((current) => current || (facilityData.facilities[0]?.id ?? ""));
+        setTreatmentId((current) => current || (healthcare.treatments[0]?.id ?? ""));
       })
-      .catch(() => setError("Administrator data could not be loaded. Please refresh."))
+      .catch((requestError) => {
+        setFacilities([]);
+        setEntries([]);
+        setDoctors([]);
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Administrator data could not be loaded. Please refresh.",
+        );
+      })
       .finally(() => setLoading(false));
-  }, []);
+  }, [ready, adminKey]);
 
   useEffect(() => {
-    if (!hospitalId) {
+    if (!ready || !hospitalId) {
       setDoctors([]);
       return;
     }
-    fetch(`/api/admin/doctors?hospitalId=${encodeURIComponent(hospitalId)}`)
+    fetch(`/api/admin/doctors?hospitalId=${encodeURIComponent(hospitalId)}`, {
+      headers: adminAuthHeaders(adminKey, false),
+    })
       .then((res) =>
         readJson<{ doctors: DoctorItem[] }>(res, "Doctors could not be loaded."),
       )
       .then((data) => setDoctors(data.doctors))
-      .catch(() => {});
-  }, [hospitalId]);
+      .catch(() => setDoctors([]));
+  }, [ready, adminKey, hospitalId]);
 
   useEffect(() => {
     if (!currentEntry) {
@@ -202,12 +208,6 @@ export default function AdminPricingPage() {
     );
   }, [currentEntry]);
 
-  function updateAdminKey(value: string) {
-    setAdminKey(value);
-    if (value) window.sessionStorage.setItem("aarogyapath-admin-key", value);
-    else window.sessionStorage.removeItem("aarogyapath-admin-key");
-  }
-
   async function savePricing(event: FormEvent) {
     event.preventDefault();
     setSavingPrice(true);
@@ -223,7 +223,7 @@ export default function AdminPricingPage() {
       }
       const response = await fetch("/api/admin/pricing", {
         method: "PATCH",
-        headers: headers(adminKey),
+        headers: adminAuthHeaders(adminKey),
         body: JSON.stringify({
           hospitalId,
           treatmentId,
@@ -238,7 +238,9 @@ export default function AdminPricingPage() {
       });
       await readJson(response, "Pricing could not be saved.");
       const refreshed = await readJson<{ entries: PricingEntry[] }>(
-        await fetch("/api/admin/pricing"),
+        await fetch("/api/admin/pricing", {
+          headers: adminAuthHeaders(adminKey, false),
+        }),
         "Pricing entries could not be refreshed.",
       );
       setEntries(refreshed.entries);
@@ -267,13 +269,15 @@ export default function AdminPricingPage() {
           `/api/admin/pricing?${new URLSearchParams({ hospitalId, treatmentId })}`,
           {
             method: "DELETE",
-            headers: headers(adminKey),
+            headers: adminAuthHeaders(adminKey),
           },
         ),
         "Pricing override could not be reset.",
       );
       const refreshed = await readJson<{ entries: PricingEntry[] }>(
-        await fetch("/api/admin/pricing"),
+        await fetch("/api/admin/pricing", {
+          headers: adminAuthHeaders(adminKey, false),
+        }),
         "Pricing entries could not be refreshed.",
       );
       setEntries(refreshed.entries);
@@ -305,7 +309,7 @@ export default function AdminPricingPage() {
         .filter(Boolean);
       const response = await fetch("/api/admin/facilities", {
         method: "PATCH",
-        headers: headers(adminKey),
+        headers: adminAuthHeaders(adminKey),
         body: JSON.stringify({
           hospitalId,
           name: selectedSettings.name,
@@ -360,7 +364,7 @@ export default function AdminPricingPage() {
       const result = await readJson<{ facility: Facility }>(
         await fetch("/api/admin/facilities", {
           method: "POST",
-          headers: headers(adminKey),
+          headers: adminAuthHeaders(adminKey),
           body: JSON.stringify({
             name: newName.trim(),
             city: newCity,
@@ -418,7 +422,7 @@ export default function AdminPricingPage() {
       const result = await readJson<{ doctor: DoctorItem }>(
         await fetch("/api/admin/doctors", {
           method: "POST",
-          headers: headers(adminKey),
+          headers: adminAuthHeaders(adminKey),
           body: JSON.stringify({
             name: docName.trim(),
             specialty: docSpecialty.trim(),
@@ -450,7 +454,7 @@ export default function AdminPricingPage() {
       await readJson(
         await fetch(`/api/admin/doctors?id=${encodeURIComponent(id)}`, {
           method: "DELETE",
-          headers: headers(adminKey),
+          headers: adminAuthHeaders(adminKey),
         }),
         "Doctor could not be removed.",
       );
@@ -505,26 +509,12 @@ export default function AdminPricingPage() {
           <CheckCircle2 size={14} /> {notice}
         </p>
       )}
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-[#e7e4d7] bg-[#fffdf7] p-4">
-        <KeyRound size={16} className="text-[#9b7a3d]" />
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="admin-key" className="text-[10px] font-semibold text-ink">
-            Administrator access key
-          </label>
-          <p className="mt-0.5 text-[9px] text-muted">
-            Local development allows demo writes. Production requires ADMIN_API_KEY.
-          </p>
-        </div>
-        <input
-          id="admin-key"
-          type="password"
-          autoComplete="current-password"
-          value={adminKey}
-          onChange={(event) => updateAdminKey(event.target.value)}
-          placeholder="Enter configured key"
-          className="w-full max-w-[280px] rounded-lg border border-line bg-white px-3 py-2 text-[10px] text-ink outline-none focus:border-forest"
-        />
-      </div>
+      <AdminKeyBar
+        inputId="admin-key"
+        adminKey={adminKey}
+        onSave={saveAdminKey}
+        onClear={clearAdminKey}
+      />
 
       {loading ? (
         <div className="flex items-center gap-2 py-12 text-[11px] text-muted">

@@ -1,6 +1,7 @@
 "use client";
 
-import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { useEffect, useState } from "react";
+import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 
 const facilityIcon = L.divIcon({
@@ -15,6 +16,14 @@ const userIcon = L.divIcon({
   iconSize: [18, 18],
   iconAnchor: [9, 9],
 });
+
+function MapViewportSync({ center }: { center: [number, number] }) {
+  const map = useMap();
+  useEffect(() => {
+    map.setView(center);
+  }, [map, center]);
+  return null;
+}
 
 export default function FacilityMap({
   facilities,
@@ -32,13 +41,24 @@ export default function FacilityMap({
   center: [number, number];
   userLocation: [number, number] | null;
 }) {
+  const [mapInstanceKey, setMapInstanceKey] = useState<number | null>(null);
+  useEffect(() => {
+    setMapInstanceKey((current) => (current ?? 0) + 1);
+  }, []);
+
+  if (mapInstanceKey === null) {
+    return <div className="h-[420px] w-full rounded-2xl bg-surface-grey" />;
+  }
+
   return (
     <MapContainer
+      key={mapInstanceKey}
       center={center}
       zoom={12}
       scrollWheelZoom
       className="isolate z-0 h-full min-h-[420px] w-full rounded-2xl"
     >
+      <MapViewportSync center={center} />
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

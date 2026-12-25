@@ -6,6 +6,8 @@ import { listDoctors } from "@/lib/healthcare";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  const unauthorized = requireAdminKey(request);
+  if (unauthorized) return unauthorized;
   const hospitalId = new URL(request.url).searchParams.get("hospitalId") || undefined;
   return Response.json({ doctors: listDoctors({ hospitalId }) });
 }

@@ -176,7 +176,12 @@ async function requestProvider(
     headers,
     body: JSON.stringify(body),
   }, provider);
-  const payload: unknown = await response.json();
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error(`${provider} returned invalid JSON`);
+  }
   let text: unknown;
   if (provider === "gemini") {
     const result = payload as {
