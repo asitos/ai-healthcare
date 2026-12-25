@@ -182,6 +182,7 @@ const kioskTiles: Array<{
 export default function KioskPage() {
   const [selectedTileId, setSelectedTileId] = useState<KioskTileId>("01");
   const [kioskLang, setKioskLang] = useState<"en" | "hi">("en");
+  const [clock, setClock] = useState("--:--");
   const [facilities, setFacilities] = useState<Hospital[]>([]);
   const [hospitalId, setHospitalId] = useState("hamidia-bhopal");
   const [contactName, setContactName] = useState("");
@@ -190,6 +191,18 @@ export default function KioskPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [submittedId, setSubmittedId] = useState("");
+
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      setClock(`${hh}:${mm}`);
+    };
+    updateClock();
+    const timer = window.setInterval(updateClock, 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     fetch("/api/facilities")
@@ -378,34 +391,57 @@ export default function KioskPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-hairline bg-ink-band-soft p-5 text-on-dark shadow-card md:p-7">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-            <div className="flex items-center gap-2.5">
-              <Image
-                src="/medibot-icon.png"
-                alt=""
-                width={28}
-                height={28}
-                className="h-7 w-7 shrink-0 object-contain"
-              />
-              <div>
-                <p className="text-[12px] font-semibold text-on-dark">MediBot Kiosk</p>
-                <p className="text-[10px] text-mute">
-                  {kioskLang === "en" ? "Main Lobby Terminal" : "मुख्य लॉबी टर्मिनल"}
-                </p>
+        <div className="mx-auto max-w-[820px] rounded-2xl border border-hairline bg-ink-band-soft p-5 text-on-dark shadow-card md:p-7">
+          <div className="mb-5 border-b border-white/10 pb-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Image
+                  src="/medibot-icon.png"
+                  alt=""
+                  width={30}
+                  height={30}
+                  className="h-7 w-7 shrink-0 object-contain"
+                />
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-on-dark">
+                    MEDIBOT
+                  </p>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-mute">
+                    HOSPITAL ASSISTANCE SYSTEM
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span
+                  aria-label="Current kiosk time"
+                  className="font-mono text-[13px] font-medium tabular-nums text-on-dark/90"
+                >
+                  {clock}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setKioskLang((current) => (current === "en" ? "hi" : "en"))}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-on-dark transition hover:bg-white/10"
+                >
+                  <Languages size={13} />
+                  {kioskLang === "en" ? "EN / हिन्दी" : "हिन्दी / EN"}
+                </button>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setKioskLang((current) => (current === "en" ? "hi" : "en"))}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-on-dark transition hover:bg-white/10"
-            >
-              <Languages size={13} />
-              {kioskLang === "en" ? "EN / हिन्दी" : "हिन्दी / EN"}
-            </button>
+
+            <div className="mt-4">
+              <p className="font-display text-[22px] font-light leading-tight text-on-dark">
+                {kioskLang === "en" ? "Welcome" : "स्वागत है"}
+              </p>
+              <p className="mt-1 text-[12px] text-mute">
+                {kioskLang === "en"
+                  ? "How can we help you today?"
+                  : "आज हम आपकी क्या मदद कर सकते हैं?"}
+              </p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3">
             {kioskTiles.map((tile) => {
               const Icon = tile.icon;
               const isSelected = tile.id === selectedTileId;
@@ -426,7 +462,7 @@ export default function KioskPage() {
                     </span>
                     <Icon size={17} className={isSelected ? "text-sage-pale" : "text-mute"} />
                   </div>
-                  <p className="mt-5 text-[13px] font-semibold">
+                  <p className="mt-4 text-[13px] font-semibold">
                     {kioskLang === "en" ? tile.labelEn : tile.labelHi}
                   </p>
                 </button>
@@ -434,34 +470,39 @@ export default function KioskPage() {
             })}
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-4 sm:p-5">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest/50 text-sage-pale">
-                <ActiveTileIcon size={18} />
-              </span>
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-gold-soft">
-                  Module {activeTile.id}
-                </p>
-                <p className="mt-0.5 text-[14px] font-semibold text-on-dark">
-                  {kioskLang === "en" ? activeTile.headingEn : activeTile.headingHi}
-                </p>
-                <p className="mt-1 text-[12px] text-mute">
-                  {kioskLang === "en" ? activeTile.detailEn : activeTile.detailHi}
-                </p>
-              </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-mute">
+            <span>YOUR HOSPITAL · YOUR GUIDE</span>
+            <span>SIMPLE. FAST. HELPFUL.</span>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-4 flex max-w-[820px] flex-wrap items-center justify-between gap-4 rounded-2xl border border-hairline bg-ink-band-soft p-4 text-on-dark shadow-card sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest/50 text-sage-pale">
+              <ActiveTileIcon size={18} />
+            </span>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-gold-soft">
+                Module {activeTile.id}
+              </p>
+              <p className="mt-0.5 text-[14px] font-semibold text-on-dark">
+                {kioskLang === "en" ? activeTile.headingEn : activeTile.headingHi}
+              </p>
+              <p className="mt-1 text-[12px] text-mute">
+                {kioskLang === "en" ? activeTile.detailEn : activeTile.detailHi}
+              </p>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-[10px] text-mute">
-                <QrCode size={13} /> QR sync
-              </span>
-              <Link
-                href={activeTile.href}
-                className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-4 py-2 text-[11px] font-semibold text-stone no-underline transition hover:bg-surface"
-              >
-                {kioskLang === "en" ? activeTile.ctaEn : activeTile.ctaHi} <ArrowRight size={12} />
-              </Link>
-            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-[10px] text-mute">
+              <QrCode size={13} /> QR sync
+            </span>
+            <Link
+              href={activeTile.href}
+              className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-4 py-2 text-[11px] font-semibold text-stone no-underline transition hover:bg-surface"
+            >
+              {kioskLang === "en" ? activeTile.ctaEn : activeTile.ctaHi} <ArrowRight size={12} />
+            </Link>
           </div>
         </div>
       </section>
