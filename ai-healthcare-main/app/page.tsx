@@ -102,6 +102,12 @@ export default function Home() {
             How it works
           </a>
           <Link
+            href="/patient/login"
+            className="hidden text-stone transition hover:text-ink sm:block"
+          >
+            Patient login
+          </Link>
+          <Link
             href="/admin/login"
             className="hidden text-stone transition hover:text-ink sm:block"
           >

@@ -26,7 +26,8 @@ import {
   Stethoscope,
   WalletCards,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { PatientSession } from "@/lib/patient-accounts";
 
 const patientGroups = [
   {
@@ -69,6 +70,30 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [patientSession, setPatientSession] = useState<PatientSession | null>(null);
+
+  useEffect(() => {
+    if (mode !== "patient") return;
+    let active = true;
+    fetch("/api/patient/login", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { authenticated?: boolean; patient?: PatientSession | null } | null) => {
+        if (!active) return;
+        setPatientSession(data?.authenticated && data.patient ? data.patient : null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [mode, pathname]);
+
+  const patientInitials = patientSession
+    ? patientSession.displayName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? "")
+        .join("")
+    : "AP";
   const groups =
     mode === "admin"
       ? [
@@ -227,14 +252,26 @@ export function AppShell({
               <Bell size={17} />
               <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gold" />
             </button>
-            <div className="flex items-center gap-2 border-l border-hairline pl-3">
+            <Link
+              href={mode === "admin" ? "/admin/login" : "/patient/login"}
+              className="flex items-center gap-2 border-l border-hairline pl-3 no-underline transition hover:opacity-80"
+            >
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-pale text-[12px] font-bold text-forest">
-                AP
+                {mode === "admin" ? "AP" : patientInitials}
               </div>
               <span className="hidden text-[12px] font-semibold text-ink sm:block">
-                {mode === "admin" ? "Care partner" : "Guest patient"}
+                {mode === "admin"
+                  ? "Care partner"
+                  : patientSession
+                    ? patientSession.displayName
+                    : "Guest patient"}
               </span>
-            </div>
+              {mode === "patient" && (
+                <span className="text-[10px] font-semibold text-forest">
+                  {patientSession ? "Switch" : "Sign in"}
+                </span>
+              )}
+            </Link>
           </div>
         </header>
 

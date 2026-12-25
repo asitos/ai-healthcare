@@ -5,23 +5,10 @@ import {
   readOrgSession,
   verifyOrgCredentials,
 } from "@/lib/admin-auth";
+import { buildSessionCookie } from "@/lib/session-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function buildSessionCookie(value: string, maxAgeSeconds: number): string {
-  const parts = [
-    `${ORG_SESSION_COOKIE}=${encodeURIComponent(value)}`,
-    "Path=/",
-    "HttpOnly",
-    "SameSite=Lax",
-    `Max-Age=${maxAgeSeconds}`,
-  ];
-  if (process.env.NODE_ENV === "production") {
-    parts.push("Secure");
-  }
-  return parts.join("; ");
-}
 
 export async function GET(request: Request) {
   const org = readOrgSession(request);
@@ -64,7 +51,7 @@ export async function POST(request: Request) {
     { authenticated: true, org },
     {
       headers: {
-        "Set-Cookie": buildSessionCookie(token, 24 * 60 * 60),
+        "Set-Cookie": buildSessionCookie(ORG_SESSION_COOKIE, token, 24 * 60 * 60),
       },
     },
   );
@@ -75,7 +62,7 @@ export async function DELETE() {
     { authenticated: false, org: null },
     {
       headers: {
-        "Set-Cookie": buildSessionCookie("", 0),
+        "Set-Cookie": buildSessionCookie(ORG_SESSION_COOKIE, "", 0),
       },
     },
   );
