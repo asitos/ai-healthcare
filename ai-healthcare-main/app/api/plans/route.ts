@@ -92,13 +92,17 @@ export async function PATCH(request: Request) {
   } catch {
     return Response.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
-  const { id, budget, dueDate } = body;
-  if (typeof id !== "string" || (budget === undefined && dueDate === undefined)) {
-    return Response.json({ error: "Provide a plan id and a budget or due date to update." }, { status: 400 });
+  const { id, title, budget, dueDate } = body;
+  if (
+    typeof id !== "string" ||
+    (title === undefined && budget === undefined && dueDate === undefined)
+  ) {
+    return Response.json({ error: "Provide a plan id and a title, budget, or due date to update." }, { status: 400 });
   }
   const current = planById(id);
   if (!current) return Response.json({ error: "Plan was not found." }, { status: 404 });
   if (
+    (title !== undefined && (typeof title !== "string" || !title.trim())) ||
     (budget !== undefined &&
       (typeof budget !== "number" ||
         !Number.isSafeInteger(budget) ||
@@ -107,17 +111,40 @@ export async function PATCH(request: Request) {
       dueDate !== null &&
       (typeof dueDate !== "string" || Number.isNaN(Date.parse(dueDate))))
   ) {
-    return Response.json({ error: "Budget must be a whole number at least equal to expenses; due date must be valid." }, { status: 400 });
+    return Response.json({ error: "Provide a valid title, budget at least equal to expenses, and valid due date." }, { status: 400 });
   }
+  const nextTitle =
+    typeof title === "string" ? title.trim().slice(0, 120) : current.title;
   const nextBudget = typeof budget === "number" ? budget : current.budget;
   const nextDueDate =
     dueDate === undefined ? current.due_date : typeof dueDate === "string" ? dueDate : null;
   getDatabase()
     .prepare(
-      "UPDATE plans SET budget = ?, due_date = ? WHERE id = ?",
+      "UPDATE plans SET title = ?, budget = ?, due_date = ? WHERE id = ?",
     )
-    .run(nextBudget, nextDueDate, id);
+    .run(nextTitle, nextBudget, nextDueDate, id);
   const updated = planById(id);
   if (!updated) return Response.json({ error: "Plan could not be updated." }, { status: 500 });
   return Response.json({ plan: toPlan(updated) });
+}
+
+export async function DELETE(request: Request) {
+  const { searchParams } = new URL(request.url);
+  let id = searchParams.get("id");
+  if (!id) {
+    try {
+      const body = (await request.json()) as Record<string, unknown>;
+      if (typeof body.id === "string") id = body.id;
+    } catch {
+      // Ignore empty body when query param is provided.
+    }
+  }
+  if (!id) {
+    return Response.json({ error: "Provide a plan id to delete." }, { status: 400 });
+  }
+  const result = getDatabase().prepare("DELETE FROM plans WHERE id = ?").run(id);
+  if (result.changes === 0) {
+    return Response.json({ error: "Plan was not found." }, { status: 404 });
+  }
+  return Response.json({ deleted: true, id });
 }

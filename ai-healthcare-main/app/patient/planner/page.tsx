@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { readJson, safeJsonParse } from "@/lib/json";
 import type { City, Treatment } from "@/lib/types";
 import {
   CalendarDays,
@@ -10,6 +11,7 @@ import {
   ClipboardList,
   IndianRupee,
   LockKeyhole,
+  Pencil,
   Plus,
   ShieldCheck,
   Trash2,
@@ -54,7 +56,12 @@ export default function PlannerPage() {
   const [treatmentId, setTreatmentId] = useState("");
   const [budget, setBudget] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [minDueDate, setMinDueDate] = useState("");
   const [activePlan, setActivePlan] = useState("");
+  const [editingPlanId, setEditingPlanId] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editBudget, setEditBudget] = useState("");
+  const [editDueDate, setEditDueDate] = useState("");
   const [expenseKind, setExpenseKind] = useState("Consultation");
   const [expenseDescription, setExpenseDescription] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
@@ -66,25 +73,31 @@ export default function PlannerPage() {
   const [error, setError] = useState("");
 
   async function loadPlans() {
-    const response = await fetch("/api/plans");
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Care plans could not be loaded.");
+    const result = await readJson<{ plans: Plan[] }>(
+      await fetch("/api/plans"),
+      "Care plans could not be loaded.",
+    );
     const withExpenses = await Promise.all(
-      (result.plans as Plan[]).map(async (plan) => {
-        const expenseResponse = await fetch(`/api/plans/${plan.id}/expenses`);
-        if (!expenseResponse.ok) {
-          throw new Error("Saved expense history could not be loaded.");
-        }
-        const expenseData = await expenseResponse.json();
-        return { ...plan, expenses: expenseData.expenses as Expense[] };
+      result.plans.map(async (plan) => {
+        const expenseData = await readJson<{ expenses: Expense[] }>(
+          await fetch(`/api/plans/${plan.id}/expenses`),
+          "Saved expense history could not be loaded.",
+        );
+        return { ...plan, expenses: expenseData.expenses };
       }),
     );
     setPlans(withExpenses);
   }
 
   useEffect(() => {
+    setMinDueDate(new Date().toISOString().slice(0, 10));
     Promise.all([
-      fetch("/api/healthcare").then((response) => response.json()),
+      fetch("/api/healthcare").then((response) =>
+        readJson<{ cities: City[]; treatments: Treatment[] }>(
+          response,
+          "Planner data could not be loaded.",
+        ),
+      ),
       loadPlans(),
     ])
       .then(([healthcare]) => {
@@ -100,8 +113,20 @@ export default function PlannerPage() {
     try {
       const saved = window.localStorage.getItem(profileKey);
       if (saved) {
-        setProfile(JSON.parse(saved) as HealthProfile);
-        setConsented(true);
+        const parsed = safeJsonParse(saved);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const record = parsed as Record<string, unknown>;
+          setProfile({
+            age: typeof record.age === "string" ? record.age : "",
+            conditions: typeof record.conditions === "string" ? record.conditions : "",
+            allergies: typeof record.allergies === "string" ? record.allergies : "",
+            medicines: typeof record.medicines === "string" ? record.medicines : "",
+          });
+          setConsented(true);
+        } else {
+          window.localStorage.removeItem(profileKey);
+          setError("Saved profile could not be read from this browser.");
+        }
       }
     } catch {
       setError("Saved profile could not be read from this browser.");
@@ -124,8 +149,7 @@ export default function PlannerPage() {
           dueDate: dueDate || null,
         }),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Plan could not be saved.");
+      const result = await readJson<{ plan: Plan }>(response, "Plan could not be saved.");
       setPlans((current) => [{ ...result.plan, expenses: [] }, ...current]);
       setTitle("");
       setBudget("");
@@ -150,14 +174,78 @@ export default function PlannerPage() {
           amount: Number(expenseAmount),
         }),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Expense could not be saved.");
+      await readJson(response, "Expense could not be saved.");
       await loadPlans();
       setExpenseDescription("");
       setExpenseAmount("");
       setActivePlan("");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Expense could not be saved.");
+    }
+  }
+
+  function startEditPlan(plan: Plan) {
+    setEditingPlanId((current) => {
+      if (current === plan.id) return "";
+      setEditTitle(plan.title);
+      setEditBudget(String(plan.budget));
+      setEditDueDate(plan.dueDate ?? "");
+      return plan.id;
+    });
+  }
+
+  async function updatePlan(event: FormEvent, planId: string) {
+    event.preventDefault();
+    setError("");
+    try {
+      await readJson(
+        await fetch("/api/plans", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: planId,
+            title: editTitle.trim(),
+            budget: Number(editBudget),
+            dueDate: editDueDate || null,
+          }),
+        }),
+        "Plan could not be updated.",
+      );
+      await loadPlans();
+      setEditingPlanId("");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Plan could not be updated.");
+    }
+  }
+
+  async function deletePlan(planId: string) {
+    setError("");
+    try {
+      await readJson(
+        await fetch(`/api/plans?id=${encodeURIComponent(planId)}`, {
+          method: "DELETE",
+        }),
+        "Plan could not be deleted.",
+      );
+      setPlans((current) => current.filter((p) => p.id !== planId));
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Plan could not be deleted.");
+    }
+  }
+
+  async function deleteExpense(planId: string, expenseId: string) {
+    setError("");
+    try {
+      await readJson(
+        await fetch(
+          `/api/plans/${encodeURIComponent(planId)}/expenses?expenseId=${encodeURIComponent(expenseId)}`,
+          { method: "DELETE" },
+        ),
+        "Expense could not be deleted.",
+      );
+      await loadPlans();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Expense could not be deleted.");
     }
   }
 
@@ -229,10 +317,10 @@ export default function PlannerPage() {
               </label>
               <label className="text-[9px] font-semibold text-[#566760] sm:col-span-2">
                 Appointment / follow-up reminder date <span className="font-normal text-muted">(optional)</span>
-                <input type="date" min={new Date().toISOString().slice(0, 10)} value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-[11px] font-medium text-ink outline-none focus:border-forest" />
+                <input type="date" min={minDueDate || undefined} value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-[11px] font-medium text-ink outline-none focus:border-forest" />
               </label>
             </div>
-            <button type="submit" disabled={saving || loading} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-[10px] font-semibold text-white hover:bg-[#185c47] disabled:opacity-50">
+            <button type="submit" disabled={saving || loading} className="mt-3 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[11px] font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-50">
               {saving ? <Loader size={13} /> : <Plus size={13} />} Save plan
             </button>
           </form>
@@ -240,6 +328,14 @@ export default function PlannerPage() {
           <div className="space-y-3">
             {plans.map((plan) => {
               const percent = plan.budget > 0 ? Math.min(100, (plan.spent / plan.budget) * 100) : 0;
+              const reminderState =
+                plan.dueDate && minDueDate
+                  ? plan.dueDate < minDueDate
+                    ? "Overdue"
+                    : plan.dueDate === minDueDate
+                      ? "Due today"
+                      : "Upcoming"
+                  : null;
               return (
                 <article key={plan.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -250,25 +346,89 @@ export default function PlannerPage() {
                         <p className="mt-1 text-[9px] text-muted">{plan.city} · {treatments.find((item) => item.id === plan.treatmentId)?.name ?? "Care plan"}</p>
                       </div>
                     </div>
-                    <button onClick={() => setActivePlan((current) => current === plan.id ? "" : plan.id)} className="inline-flex items-center gap-1 rounded-lg border border-[#dce7df] px-2.5 py-2 text-[9px] font-semibold text-forest hover:bg-[#f4f8f5]"><Plus size={12} /> Add expense</button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => startEditPlan(plan)}
+                        aria-label={`Edit ${plan.title}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[9px] font-semibold text-stone hover:border-stone"
+                      >
+                        <Pencil size={11} /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActivePlan((current) => current === plan.id ? "" : plan.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#dce7df] px-2.5 py-1.5 text-[9px] font-semibold text-forest hover:bg-[#f4f8f5]"
+                      >
+                        <Plus size={12} /> Add expense
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deletePlan(plan.id)}
+                        aria-label={`Delete ${plan.title}`}
+                        className="rounded-lg border border-line p-1.5 text-stone hover:border-error hover:text-error"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
                   </div>
+                  {editingPlanId === plan.id && (
+                    <form onSubmit={(event) => void updatePlan(event, plan.id)} className="mt-3 grid gap-2 rounded-xl bg-canvas p-3 sm:grid-cols-[1.3fr_0.9fr_1fr_auto] sm:items-end">
+                      <label className="text-[9px] font-semibold text-stone">
+                        Plan name
+                        <input required maxLength={120} value={editTitle} onChange={(event) => setEditTitle(event.target.value)} className="mt-1 w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-[10px] text-ink outline-none focus:border-forest" />
+                      </label>
+                      <label className="text-[9px] font-semibold text-stone">
+                        Budget (INR)
+                        <input required type="number" min={plan.spent} step="1" value={editBudget} onChange={(event) => setEditBudget(event.target.value)} className="mt-1 w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-[10px] text-ink outline-none focus:border-forest" />
+                      </label>
+                      <label className="text-[9px] font-semibold text-stone">
+                        Reminder date
+                        <input type="date" value={editDueDate} onChange={(event) => setEditDueDate(event.target.value)} className="mt-1 w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-[10px] text-ink outline-none focus:border-forest" />
+                      </label>
+                      <button type="submit" className="rounded-full bg-primary px-4 py-1.5 text-[10px] font-semibold text-on-primary">Save</button>
+                    </form>
+                  )}
                   <div className="mt-4 flex items-center justify-between text-[10px]">
                     <span className="text-muted">Spent <strong className="font-semibold text-ink">{inr(plan.spent)}</strong> of {inr(plan.budget)}</span>
                     <span className={`font-semibold ${percent >= 100 ? "text-[#b05d4f]" : "text-forest"}`}>{Math.round(percent)}%</span>
                   </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#edf2ee]"><div className={`h-full rounded-full ${percent >= 100 ? "bg-[#d98272]" : "bg-[#68a78b]"}`} style={{ width: `${percent}%` }} /></div>
-                  {plan.dueDate && <div className="mt-3 flex items-center gap-1.5 text-[9px] text-[#816d53]"><CalendarDays size={12} /> Reminder date: {new Date(`${plan.dueDate}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</div>}
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-hairline"><div className={`h-full rounded-full ${percent >= 100 ? "bg-error" : "bg-forest"}`} style={{ width: `${percent}%` }} /></div>
+                  {plan.dueDate && (
+                    <div className="mt-3 flex items-center gap-2 text-[9px] text-[#816d53]">
+                      <CalendarDays size={12} />
+                      <span>Reminder date: {new Date(`${plan.dueDate}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+                      {reminderState && (
+                        <span className={`rounded-full px-2 py-0.5 text-[8px] font-semibold ${reminderState === "Overdue" ? "bg-red-50 text-error" : reminderState === "Due today" ? "bg-gold-pale/60 text-espresso" : "bg-mint text-forest"}`}>
+                          {reminderState}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {activePlan === plan.id && (
                     <form onSubmit={(event) => void addExpense(event, plan.id)} className="mt-4 grid gap-2 rounded-xl bg-[#f7f9f7] p-3 sm:grid-cols-[1fr_1.5fr_1fr_auto]">
                       <select value={expenseKind} onChange={(event) => setExpenseKind(event.target.value)} className="rounded-lg border border-line bg-white px-2.5 py-2 text-[9px] text-ink">{expenseKinds.map((kind) => <option key={kind}>{kind}</option>)}</select>
                       <input required maxLength={120} value={expenseDescription} onChange={(event) => setExpenseDescription(event.target.value)} placeholder="Expense description" className="rounded-lg border border-line bg-white px-2.5 py-2 text-[9px] text-ink outline-none focus:border-forest" />
                       <input required type="number" min="1" step="1" value={expenseAmount} onChange={(event) => setExpenseAmount(event.target.value)} placeholder="Amount ₹" className="rounded-lg border border-line bg-white px-2.5 py-2 text-[9px] text-ink outline-none focus:border-forest" />
-                      <button type="submit" className="rounded-lg bg-forest px-3 py-2 text-[9px] font-semibold text-white">Add</button>
+                      <button type="submit" className="rounded-full bg-stone px-4 py-2 text-[10px] font-semibold text-on-stone">Add</button>
                     </form>
                   )}
                   {plan.expenses && plan.expenses.length > 0 && (
                     <div className="mt-3 divide-y divide-line border-t border-line">
-                      {plan.expenses.map((expense) => <div key={expense.id} className="flex items-center justify-between gap-3 py-2 text-[9px]"><span className="min-w-0 truncate text-[#5b6b64]">{expense.kind} · {expense.description}</span><span className="shrink-0 font-semibold text-ink">{inr(expense.amount)}</span></div>)}
+                      {plan.expenses.map((expense) => (
+                        <div key={expense.id} className="flex items-center justify-between gap-3 py-2 text-[9px]">
+                          <span className="min-w-0 flex-1 truncate text-[#5b6b64]">{expense.kind} · {expense.description}</span>
+                          <span className="shrink-0 font-semibold text-ink">{inr(expense.amount)}</span>
+                          <button
+                            type="button"
+                            onClick={() => void deleteExpense(plan.id, expense.id)}
+                            aria-label={`Delete ${expense.description}`}
+                            className="shrink-0 rounded p-1 text-ash hover:text-error"
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </article>
@@ -297,7 +457,7 @@ export default function PlannerPage() {
               <label className="block text-[9px] font-semibold text-[#566760]">Current medicines<textarea disabled={!consented} rows={2} value={profile.medicines} onChange={(event) => setProfile({ ...profile, medicines: event.target.value })} className="mt-1 w-full resize-y rounded-lg border border-line px-3 py-2 text-[10px] text-ink outline-none focus:border-forest disabled:bg-[#f5f6f5]" /></label>
             </div>
             <div className="mt-4 flex gap-2">
-              <button type="submit" disabled={!consented} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-forest px-3 py-2.5 text-[9px] font-semibold text-white hover:bg-[#185c47] disabled:opacity-40">{profileSaved ? <Check size={13} /> : <LockKeyhole size={13} />}{profileSaved ? "Saved on this device" : "Save with consent"}</button>
+              <button type="submit" disabled={!consented} className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-stone px-4 py-2.5 text-[10px] font-semibold text-on-stone transition hover:opacity-90 disabled:opacity-40">{profileSaved ? <Check size={13} /> : <LockKeyhole size={13} />}{profileSaved ? "Saved on this device" : "Save with consent"}</button>
               <button type="button" onClick={clearHealthProfile} className="rounded-xl border border-line px-3 text-[#7d6a64] hover:bg-[#faf7f6]" aria-label="Clear saved health profile"><Trash2 size={14} /></button>
             </div>
           </form>

@@ -94,3 +94,48 @@ export async function POST(
     { status: 201 },
   );
 }
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  const { searchParams } = new URL(request.url);
+  let expenseId = searchParams.get("expenseId");
+  if (!expenseId) {
+    try {
+      const body = (await request.json()) as Record<string, unknown>;
+      if (typeof body.expenseId === "string") expenseId = body.expenseId;
+    } catch {
+      // Ignore empty body when query param is provided.
+    }
+  }
+  if (!expenseId) {
+    return Response.json({ error: "Provide an expenseId to delete." }, { status: 400 });
+  }
+
+  const db = getDatabase();
+  const expense = db
+    .prepare("SELECT id, amount FROM plan_expenses WHERE id = ? AND plan_id = ?")
+    .get(expenseId, id) as { id: string; amount: number } | undefined;
+  if (!expense) {
+    return Response.json({ error: "Expense was not found." }, { status: 404 });
+  }
+
+  db.exec("BEGIN");
+  try {
+    db.prepare("DELETE FROM plan_expenses WHERE id = ? AND plan_id = ?").run(
+      expenseId,
+      id,
+    );
+    db.prepare(
+      "UPDATE plans SET spent = MAX(0, spent - ?) WHERE id = ?",
+    ).run(expense.amount, id);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+
+  return Response.json({ deleted: true, id: expenseId });
+}

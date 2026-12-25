@@ -59,6 +59,7 @@ export default function DiscoveryPage() {
   const [cities, setCities] = useState<City[]>([]);
   const [treatments, setTreatments] = useState<Treatment[]>([]);
   const [city, setCity] = useState("Bhopal");
+  const [searchQuery, setSearchQuery] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [category, setCategory] = useState("");
   const [service, setService] = useState("");
@@ -163,10 +164,27 @@ export default function DiscoveryPage() {
       })),
     [facilities, userLocation],
   );
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleFacilities = facilitiesWithDistance
     .filter((facility) => !service || facility.services.includes(service))
     .filter((facility) => !facility.estimate || facility.estimate.min <= budget)
+    .filter(
+      (facility) =>
+        !normalizedQuery ||
+        facility.name.toLowerCase().includes(normalizedQuery) ||
+        facility.address.toLowerCase().includes(normalizedQuery) ||
+        facility.specialties.some((item) =>
+          item.toLowerCase().includes(normalizedQuery),
+        ),
+    )
     .sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
+  const visibleDoctors = doctors.filter(
+    (doctor) =>
+      !normalizedQuery ||
+      doctor.name.toLowerCase().includes(normalizedQuery) ||
+      doctor.specialty.toLowerCase().includes(normalizedQuery) ||
+      doctor.hospitalName.toLowerCase().includes(normalizedQuery),
+  );
   const services = [...new Set(facilities.flatMap((facility) => facility.services))].sort();
 
   function locateMe() {
@@ -193,6 +211,19 @@ export default function DiscoveryPage() {
             <SlidersHorizontal size={16} className="text-forest" /> Refine your search
           </div>
           <div className="space-y-4">
+            <label className="block text-[10px] font-semibold text-[#566760]">
+              Search name, address, or doctor
+              <div className="relative mt-1.5">
+                <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ash" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="e.g. AIIMS, Kolar, Dr. Mehta"
+                  className="w-full rounded-xl border border-line bg-white py-2.5 pl-8 pr-3 text-[11px] font-medium text-ink outline-none focus:border-forest"
+                />
+              </div>
+            </label>
             <label className="block text-[10px] font-semibold text-[#566760]">
               City
               <select value={city} onChange={(event) => setCity(event.target.value)} className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-[11px] font-medium text-ink outline-none focus:border-forest">
@@ -249,8 +280,10 @@ export default function DiscoveryPage() {
         <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-[14px] font-semibold text-ink">{city || "Nearby"} facilities</h2>
-              <span className="rounded-full bg-mint px-2.5 py-1 text-[9px] font-semibold text-forest">{visibleFacilities.length} results</span>
+              <h2 className="text-[14px] font-semibold text-ink">{city || "Nearby"} {directoryView === "doctors" ? "doctors" : "facilities"}</h2>
+              <span className="rounded-full bg-mint px-2.5 py-1 text-[9px] font-semibold text-forest">
+                {directoryView === "doctors" ? visibleDoctors.length : visibleFacilities.length} results
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="hidden text-[10px] text-muted sm:inline">Indicative treatment cost</span>
@@ -328,7 +361,7 @@ export default function DiscoveryPage() {
           </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
-              {doctors.map((doctor) => (
+              {visibleDoctors.map((doctor) => (
                 <article key={doctor.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
                   <div className="flex items-start gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#eaf0fb] text-[12px] font-bold text-[#5b78aa]">
@@ -348,10 +381,10 @@ export default function DiscoveryPage() {
                   </div>
                 </article>
               ))}
-              {doctors.length === 0 && !loading && (
+              {visibleDoctors.length === 0 && !loading && (
                 <div className="col-span-full rounded-2xl border border-dashed border-[#d4dfd8] bg-white p-8 text-center">
                   <p className="text-[12px] font-semibold text-ink">No matching doctors found</p>
-                  <p className="mt-1 text-[10px] text-muted">Try another specialty or city.</p>
+                  <p className="mt-1 text-[10px] text-muted">Try another specialty, search term, or city.</p>
                 </div>
               )}
             </div>
