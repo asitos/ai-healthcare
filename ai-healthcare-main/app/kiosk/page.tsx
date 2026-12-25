@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
+import { BackgroundDna } from "@/components/BackgroundDna";
 import { InteractiveDotBackground } from "@/components/InteractiveDotBackground";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { readJson } from "@/lib/json";
@@ -272,6 +273,7 @@ export default function KioskPage() {
   return (
     <main className="relative min-h-screen overflow-x-clip bg-canvas text-ink">
       <InteractiveDotBackground />
+      <BackgroundDna />
 
       <header className="relative z-10 mx-auto flex h-[76px] max-w-[1240px] items-center justify-between border-b border-hairline px-5 md:px-8">
         <Link href="/" className="flex items-center gap-3 no-underline" aria-label="MediBot home">
