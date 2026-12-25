@@ -165,22 +165,35 @@ export function estimateCost(input: {
   if (!treatment || !city) return undefined;
 
   let override = 1;
+  let minOverride: number | null = null;
+  let maxOverride: number | null = null;
   if (input.hospitalId) {
     const row = getDatabase()
       .prepare(
-        "SELECT multiplier FROM pricing_overrides WHERE hospital_id = ? AND treatment_id = ?",
+        `SELECT multiplier, min_override AS minOverride, max_override AS maxOverride
+         FROM pricing_overrides
+         WHERE hospital_id = ? AND treatment_id = ?`,
       )
       .get(input.hospitalId, input.treatmentId) as
-      | { multiplier: number }
+      | {
+          multiplier: number;
+          minOverride: number | null;
+          maxOverride: number | null;
+        }
       | undefined;
     override = row?.multiplier ?? 1;
+    minOverride = row?.minOverride ?? null;
+    maxOverride = row?.maxOverride ?? null;
   }
 
+  const hasExplicitRange = minOverride !== null && maxOverride !== null;
   const factor =
-    categoryFactor[input.category] * tierFactor[city.tier] * override;
+    categoryFactor[input.category] *
+    tierFactor[city.tier] *
+    (hasExplicitRange ? 1 : override);
   const uncertainty =
     input.category === "Government" ? 0.18 : input.category === "Corporate" ? 0.28 : 0.23;
-  const lines = componentLabels.map(([key, label]) => {
+  const baseLines = componentLabels.map(([key, label]) => {
     const base = treatment.baseCosts[key];
     const room = key === "procedure" ? roomFactor[input.roomType] : 1;
     const expected = base * factor * room;
@@ -191,16 +204,52 @@ export function estimateCost(input: {
       max: Math.round((expected * (1 + uncertainty)) / 50) * 50,
     };
   });
+
+  if (hasExplicitRange && minOverride !== null && maxOverride !== null) {
+    const roomScale = roomFactor[input.roomType];
+    const targetMin =
+      roomScale === 1 ? minOverride : Math.round(minOverride * roomScale);
+    const targetMax =
+      roomScale === 1 ? maxOverride : Math.round(maxOverride * roomScale);
+    const baseMinTotal = baseLines.reduce((sum, l) => sum + l.min, 0) || 1;
+    const baseMaxTotal = baseLines.reduce((sum, l) => sum + l.max, 0) || 1;
+    const scaled = baseLines.map((line) => ({
+      ...line,
+      min: Math.round((line.min / baseMinTotal) * targetMin),
+      max: Math.round((line.max / baseMaxTotal) * targetMax),
+    }));
+    const anchorIndex = scaled.findIndex((line) => line.max > 0);
+    const idx = anchorIndex >= 0 ? anchorIndex : 0;
+    scaled[idx].min +=
+      targetMin - scaled.reduce((sum, line) => sum + line.min, 0);
+    scaled[idx].max +=
+      targetMax - scaled.reduce((sum, line) => sum + line.max, 0);
+
+    return {
+      treatment: treatment.name,
+      city: city.name,
+      tier: city.tier,
+      category: input.category,
+      roomType: input.roomType,
+      min: targetMin,
+      max: targetMax,
+      confidence: 92,
+      lines: scaled,
+      source:
+        "Facility-configured indicative range (INR); confirm final package directly with the hospital.",
+    };
+  }
+
   return {
     treatment: treatment.name,
     city: city.name,
     tier: city.tier,
     category: input.category,
     roomType: input.roomType,
-    min: lines.reduce((sum, line) => sum + line.min, 0),
-    max: lines.reduce((sum, line) => sum + line.max, 0),
+    min: baseLines.reduce((sum, line) => sum + line.min, 0),
+    max: baseLines.reduce((sum, line) => sum + line.max, 0),
     confidence: input.category === "Government" ? 76 : 68,
-    lines,
+    lines: baseLines,
     source: "Synthetic indicative rates inspired by CGHS and Ayushman Bharat package structures; not official quotations.",
   };
 }
@@ -208,27 +257,56 @@ export function estimateCost(input: {
 export function getPricingMultiplier(hospitalId: string, treatmentId: string) {
   return getDatabase()
     .prepare(
-      "SELECT multiplier, updated_at AS updatedAt FROM pricing_overrides WHERE hospital_id = ? AND treatment_id = ?",
+      `SELECT multiplier, min_override AS minOverride, max_override AS maxOverride, updated_at AS updatedAt
+       FROM pricing_overrides
+       WHERE hospital_id = ? AND treatment_id = ?`,
     )
     .get(hospitalId, treatmentId) as
-    | { multiplier: number; updatedAt: string }
+    | {
+        multiplier: number;
+        minOverride: number | null;
+        maxOverride: number | null;
+        updatedAt: string;
+      }
     | undefined;
 }
 
-export function setPricingMultiplier(
+export function setPricingOverride(
   hospitalId: string,
   treatmentId: string,
-  multiplier: number,
+  input: {
+    multiplier: number;
+    minOverride: number | null;
+    maxOverride: number | null;
+  },
 ) {
   getDatabase()
     .prepare(
-      `INSERT INTO pricing_overrides (hospital_id, treatment_id, multiplier, updated_at)
-       VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+      `INSERT INTO pricing_overrides (hospital_id, treatment_id, multiplier, min_override, max_override, updated_at)
+       VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
        ON CONFLICT(hospital_id, treatment_id) DO UPDATE SET
-         multiplier = excluded.multiplier, updated_at = CURRENT_TIMESTAMP`,
+         multiplier = excluded.multiplier,
+         min_override = excluded.min_override,
+         max_override = excluded.max_override,
+         updated_at = CURRENT_TIMESTAMP`,
     )
-    .run(hospitalId, treatmentId, multiplier);
+    .run(
+      hospitalId,
+      treatmentId,
+      input.multiplier,
+      input.minOverride,
+      input.maxOverride,
+    );
   return getPricingMultiplier(hospitalId, treatmentId);
+}
+
+export function deletePricingOverride(hospitalId: string, treatmentId: string) {
+  const result = getDatabase()
+    .prepare(
+      "DELETE FROM pricing_overrides WHERE hospital_id = ? AND treatment_id = ?",
+    )
+    .run(hospitalId, treatmentId);
+  return result.changes > 0;
 }
 
 export function getCategoryOptions(): HospitalCategory[] {

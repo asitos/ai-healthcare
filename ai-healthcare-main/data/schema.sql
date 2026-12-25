@@ -46,7 +46,9 @@ CREATE TABLE IF NOT EXISTS doctors (
 CREATE TABLE IF NOT EXISTS pricing_overrides (
   hospital_id TEXT NOT NULL REFERENCES hospitals(id),
   treatment_id TEXT NOT NULL REFERENCES treatments(id),
-  multiplier REAL NOT NULL CHECK (multiplier > 0),
+  multiplier REAL NOT NULL DEFAULT 1 CHECK (multiplier > 0),
+  min_override INTEGER CHECK (min_override IS NULL OR min_override >= 0),
+  max_override INTEGER CHECK (max_override IS NULL OR max_override >= 0),
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (hospital_id, treatment_id)
 );

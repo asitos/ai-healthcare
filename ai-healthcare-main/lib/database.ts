@@ -24,7 +24,7 @@ export function getDatabase(): DatabaseSync {
 }
 
 function runMigrations(db: DatabaseSync): void {
-  // Ensure newly added tables exist when reusing an active local SQLite handle.
+  // Ensure newly added tables/columns exist when reusing an active local SQLite handle.
   db.exec(`
     CREATE TABLE IF NOT EXISTS facility_events (
       id TEXT PRIMARY KEY,
@@ -35,6 +35,24 @@ function runMigrations(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS facility_events_hospital_idx ON facility_events(hospital_id);
     CREATE INDEX IF NOT EXISTS facility_events_type_idx ON facility_events(event_type);
   `);
+  const cols = db
+    .prepare("PRAGMA table_info(pricing_overrides)")
+    .all() as unknown as Array<{ name: string }>;
+  const colNames = new Set(cols.map((c) => c.name));
+  if (!colNames.has("min_override")) {
+    try {
+      db.exec(
+        "ALTER TABLE pricing_overrides ADD COLUMN min_override INTEGER CHECK (min_override IS NULL OR min_override >= 0)",
+      );
+    } catch {}
+  }
+  if (!colNames.has("max_override")) {
+    try {
+      db.exec(
+        "ALTER TABLE pricing_overrides ADD COLUMN max_override INTEGER CHECK (max_override IS NULL OR max_override >= 0)",
+      );
+    } catch {}
+  }
 }
 
 function syncHospitals(db: DatabaseSync): void {
