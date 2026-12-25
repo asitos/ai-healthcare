@@ -18,7 +18,47 @@ export function getDatabase(): DatabaseSync {
     readFileSync(path.join(process.cwd(), "data", "schema.sql"), "utf8"),
   );
   seedIfEmpty(connection);
+  syncHospitals(connection);
+  runMigrations(connection);
   return connection;
+}
+
+function runMigrations(_db: DatabaseSync): void {
+  // Idempotent column migrations for pre-existing local SQLite databases live here.
+}
+
+function syncHospitals(db: DatabaseSync): void {
+  const count = db.prepare("SELECT COUNT(*) AS count FROM hospitals").get() as {
+    count: number;
+  };
+  if (count.count >= dataset.hospitals.length) return;
+  const insert = db.prepare(
+    `INSERT OR IGNORE INTO hospitals
+      (id, name, city, category, address, specialties, services, rating, availability, latitude, longitude)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  db.exec("BEGIN");
+  try {
+    for (const item of dataset.hospitals) {
+      insert.run(
+        item.id,
+        item.name,
+        item.city,
+        item.category,
+        item.address,
+        JSON.stringify(item.specialties),
+        JSON.stringify(item.services),
+        item.rating,
+        item.availability,
+        item.latitude,
+        item.longitude,
+      );
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 function seedIfEmpty(db: DatabaseSync): void {

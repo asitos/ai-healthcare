@@ -11,6 +11,8 @@ import {
   YAxis,
 } from "recharts";
 import { AppShell } from "@/components/app-shell";
+import { EnquiryModal, type EnquiryTarget } from "@/components/enquiry-modal";
+import { readJson } from "@/lib/json";
 import type { City, Treatment } from "@/lib/types";
 import { CheckCircle2, Clock3, LoaderCircle, Medal, ShieldCheck, Star } from "lucide-react";
 
@@ -43,10 +45,16 @@ export default function ComparePage() {
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [enquiryTarget, setEnquiryTarget] = useState<EnquiryTarget | null>(null);
 
   useEffect(() => {
     fetch("/api/healthcare")
-      .then((response) => response.json())
+      .then((response) =>
+        readJson<{ cities: City[]; treatments: Treatment[] }>(
+          response,
+          "Could not load comparison options.",
+        ),
+      )
       .then((data: { cities: City[]; treatments: Treatment[] }) => {
         setCities(data.cities);
         setTreatments(data.treatments);
@@ -61,11 +69,9 @@ export default function ComparePage() {
     setLoading(true);
     setError("");
     fetch(`/api/compare?${new URLSearchParams({ city, treatmentId })}`)
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Comparison could not be loaded.");
-        return result as Comparison;
-      })
+      .then((response) =>
+        readJson<Comparison>(response, "Comparison could not be loaded."),
+      )
       .then((result) => {
         if (active) setComparison(result);
       })
@@ -126,19 +132,21 @@ export default function ComparePage() {
                 <h2 className="text-[14px] font-semibold text-ink">Estimated range by facility</h2>
                 <p className="mt-1 text-[10px] text-muted">{comparison.treatment.name} · {comparison.city} · Semi-private room estimate</p>
               </div>
-              <div className="flex items-center gap-3 text-[9px] text-muted"><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#6ba68c]" /> Lower estimate</span><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#dbece3]" /> Range above minimum</span></div>
+              <div className="flex items-center gap-3 text-[9px] text-muted"><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-forest" /> Lower estimate</span><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-sage-pale" /> Range above minimum</span></div>
             </div>
-            <div className="h-[245px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="max-h-[420px] overflow-y-auto">
+              <div className="w-full" style={{ height: Math.max(245, chartData.length * 26) }}>
+                <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} layout="vertical" margin={{ top: 5, right: 24, bottom: 5, left: 8 }}>
-                  <CartesianGrid stroke="#2b393d" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 10, fill: "#9eacb0" }} tickFormatter={(value) => `₹${Number(value) / 1000}k`} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="name" width={154} tick={{ fontSize: 10, fill: "#9eacb0" }} axisLine={false} tickLine={false} />
-                  <Tooltip formatter={(value, name) => [inr(Number(value)), name === "low" ? "Minimum" : "Range above minimum"]} contentStyle={{ borderRadius: 6, borderColor: "#2b393d", backgroundColor: "#121a1e", color: "#e6edef", fontSize: 12 }} />
-                  <Bar dataKey="low" stackId="estimate" fill="#54c6a4" radius={[4, 0, 0, 4]} />
-                  <Bar dataKey="range" stackId="estimate" fill="#24483d" radius={[0, 4, 4, 0]} />
+                  <CartesianGrid stroke="var(--color-hairline)" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 10, fill: "var(--color-ash)" }} tickFormatter={(value) => `₹${Number(value) / 1000}k`} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="name" width={154} tick={{ fontSize: 10, fill: "var(--color-stone)" }} axisLine={false} tickLine={false} />
+                  <Tooltip formatter={(value, name) => [inr(Number(value)), name === "low" ? "Minimum" : "Range above minimum"]} contentStyle={{ borderRadius: 12, borderColor: "#4a4741", backgroundColor: "#19191c", color: "#ffffff", fontSize: 12 }} />
+                  <Bar dataKey="low" stackId="estimate" fill="var(--color-forest)" radius={[4, 0, 0, 4]} />
+                  <Bar dataKey="range" stackId="estimate" fill="var(--color-sage-pale)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
+              </div>
             </div>
           </section>
 
@@ -184,6 +192,13 @@ export default function ComparePage() {
                         <ul className="mt-2 space-y-1">
                           {facility.reasons.map((reason) => <li key={reason} className="flex items-start gap-1 text-[8px] leading-relaxed text-muted"><CheckCircle2 size={10} className="mt-0.5 shrink-0 text-forest" />{reason}</li>)}
                         </ul>
+                        <button
+                          type="button"
+                          onClick={() => setEnquiryTarget({ id: facility.id, name: facility.name, city: comparison.city })}
+                          className="mt-3 rounded-full border border-stone px-3 py-1 text-[10px] font-semibold text-stone transition hover:bg-stone hover:text-on-stone"
+                        >
+                          Request callback
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -195,6 +210,14 @@ export default function ComparePage() {
         </>
       ) : (
         !loading && <div className="rounded-2xl border border-dashed border-[#d4dfd8] bg-white p-10 text-center"><h2 className="text-[13px] font-semibold text-ink">No matching facilities for this treatment in {city}</h2><p className="mt-2 text-[10px] text-muted">Try another city or treatment to compare available options.</p></div>
+      )}
+      {enquiryTarget && (
+        <EnquiryModal
+          facility={enquiryTarget}
+          treatments={treatments}
+          defaultTreatmentId={treatmentId}
+          onClose={() => setEnquiryTarget(null)}
+        />
       )}
     </AppShell>
   );

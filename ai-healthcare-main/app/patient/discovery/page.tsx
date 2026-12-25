@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { EnquiryModal, type EnquiryTarget } from "@/components/enquiry-modal";
+import { readJson } from "@/lib/json";
 import type { CostEstimate } from "@/lib/healthcare";
 import type { City, Hospital, HospitalCategory, Treatment } from "@/lib/types";
 import {
@@ -69,10 +71,16 @@ export default function DiscoveryPage() {
   const [directoryView, setDirectoryView] = useState<"facilities" | "doctors">("facilities");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [enquiryTarget, setEnquiryTarget] = useState<EnquiryTarget | null>(null);
 
   useEffect(() => {
     fetch("/api/healthcare")
-      .then((response) => response.json())
+      .then((response) =>
+        readJson<{ cities: City[]; treatments: Treatment[] }>(
+          response,
+          "Could not load the care directory.",
+        ),
+      )
       .then((data: { cities: City[]; treatments: Treatment[] }) => {
         setCities(data.cities);
         setTreatments(data.treatments);
@@ -88,35 +96,17 @@ export default function DiscoveryPage() {
     const query = new URLSearchParams({ city });
     if (specialty) query.set("specialty", specialty);
     if (category) query.set("category", category);
+    if (treatmentId) query.set("treatmentId", treatmentId);
     setLoading(true);
     fetch(`/api/facilities?${query}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Facility directory could not be loaded.");
-        return response.json();
-      })
-      .then(async (data: { facilities: Facility[] }) => {
-        const priced = await Promise.all(
-          data.facilities.map(async (facility) => {
-            try {
-              const response = await fetch("/api/estimate", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  treatmentId,
-                  city,
-                  category: facility.category,
-                  roomType: "Semi-private",
-                  hospitalId: facility.id,
-                }),
-              });
-              if (!response.ok) return facility;
-              return { ...facility, estimate: (await response.json()) as CostEstimate };
-            } catch {
-              return facility;
-            }
-          }),
-        );
-        if (active) setFacilities(priced);
+      .then((response) =>
+        readJson<{ facilities: PricedFacility[] }>(
+          response,
+          "Facility directory could not be loaded.",
+        ),
+      )
+      .then((data) => {
+        if (active) setFacilities(data.facilities);
       })
       .catch((requestError: unknown) => {
         if (active)
@@ -135,10 +125,12 @@ export default function DiscoveryPage() {
     if (specialty) query.set("specialty", specialty);
     if (category) query.set("category", category);
     fetch(`/api/doctors?${query}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Doctor directory could not be loaded.");
-        return response.json();
-      })
+      .then((response) =>
+        readJson<{ doctors: Doctor[] }>(
+          response,
+          "Doctor directory could not be loaded.",
+        ),
+      )
       .then((data: { doctors: Doctor[] }) => setDoctors(data.doctors))
       .catch((requestError: unknown) =>
         setError(
@@ -236,7 +228,7 @@ export default function DiscoveryPage() {
                 {services.map((item) => <option key={item}>{item}</option>)}
               </select>
             </label>
-            <button onClick={locateMe} className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#dce7df] px-3 py-2.5 text-[10px] font-semibold text-forest hover:bg-[#f4f8f5]">
+            <button onClick={locateMe} className="flex w-full items-center justify-center gap-2 rounded-full border border-stone px-4 py-2.5 text-[11px] font-semibold text-stone transition hover:bg-stone hover:text-on-stone">
               <LocateFixed size={14} /> {userLocation ? "Refresh my location" : "Use my location"}
             </button>
             {userLocation && <p className="text-[9px] leading-relaxed text-muted">Approximate distance from your device; location stays in this browser session.</p>}
@@ -251,9 +243,9 @@ export default function DiscoveryPage() {
             </div>
             <div className="flex items-center gap-2">
               <span className="hidden text-[10px] text-muted sm:inline">Indicative treatment cost</span>
-              <button onClick={() => { setDirectoryView("facilities"); setMapView(false); }} className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${directoryView === "facilities" ? "bg-forest text-white" : "border border-line bg-white text-muted"}`}><Building2 size={13} /> Facilities</button>
-              <button onClick={() => { setDirectoryView("doctors"); setMapView(false); }} className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${directoryView === "doctors" ? "bg-forest text-white" : "border border-line bg-white text-muted"}`}><Search size={13} /> Doctors</button>
-              <button onClick={() => { setDirectoryView("facilities"); setMapView(true); }} className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${mapView ? "bg-forest text-white" : "border border-line bg-white text-muted"}`}><Map size={13} /> Map</button>
+              <button onClick={() => { setDirectoryView("facilities"); setMapView(false); }} className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-semibold transition ${directoryView === "facilities" && !mapView ? "bg-stone text-on-stone" : "border border-hairline bg-surface text-stone hover:border-silver"}`}><Building2 size={13} /> Facilities</button>
+              <button onClick={() => { setDirectoryView("doctors"); setMapView(false); }} className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-semibold transition ${directoryView === "doctors" ? "bg-stone text-on-stone" : "border border-hairline bg-surface text-stone hover:border-silver"}`}><Search size={13} /> Doctors</button>
+              <button onClick={() => { setDirectoryView("facilities"); setMapView(true); }} className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-semibold transition ${mapView ? "bg-stone text-on-stone" : "border border-hairline bg-surface text-stone hover:border-silver"}`}><Map size={13} /> Map</button>
             </div>
           </div>
           {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-[10px] text-red-700">{error}</p>}
@@ -289,12 +281,21 @@ export default function DiscoveryPage() {
                   {facility.specialties.slice(0, 3).map((item) => <span key={item} className="rounded-full bg-[#f4f6f5] px-2 py-1 text-[9px] text-[#62736c]">{item}</span>)}
                   {facility.services.includes("Emergency") && <span className="rounded-full bg-[#fff2ef] px-2 py-1 text-[9px] text-[#b05d4f]">Emergency</span>}
                 </div>
-                <div className="mt-4 flex items-end justify-between border-t border-line pt-3">
+                <div className="mt-4 flex items-end justify-between gap-2 border-t border-line pt-3">
                   <div>
                     <p className="text-[9px] text-muted">Indicative range · {treatments.find((treatment) => treatment.id === treatmentId)?.name}</p>
                     {facility.estimate ? <p className="mt-1 text-[12px] font-semibold text-forest">{inr(facility.estimate.min)} – {inr(facility.estimate.max)}</p> : <p className="mt-1 text-[10px] text-muted">Estimate unavailable</p>}
                   </div>
-                  {facility.distanceKm !== undefined && <span className="flex items-center gap-1 text-[9px] font-medium text-muted"><Navigation size={11} /> {facility.distanceKm.toFixed(1)} km</span>}
+                  <div className="flex flex-col items-end gap-1.5">
+                    {facility.distanceKm !== undefined && <span className="flex items-center gap-1 text-[9px] font-medium text-muted"><Navigation size={11} /> {facility.distanceKm.toFixed(1)} km</span>}
+                    <button
+                      type="button"
+                      onClick={() => setEnquiryTarget({ id: facility.id, name: facility.name, city: facility.city })}
+                      className="rounded-full border border-stone px-3 py-1 text-[10px] font-semibold text-stone transition hover:bg-stone hover:text-on-stone"
+                    >
+                      Request callback
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
@@ -338,6 +339,14 @@ export default function DiscoveryPage() {
           <p className="mt-4 text-[9px] leading-relaxed text-muted">Facility listings and pricing are synthetic demo data. Call the provider to confirm services, availability, and current costs. Map tiles © OpenStreetMap contributors.</p>
         </section>
       </div>
+      {enquiryTarget && (
+        <EnquiryModal
+          facility={enquiryTarget}
+          treatments={treatments}
+          defaultTreatmentId={treatmentId}
+          onClose={() => setEnquiryTarget(null)}
+        />
+      )}
     </AppShell>
   );
 }

@@ -71,7 +71,21 @@ CREATE TABLE IF NOT EXISTS plan_expenses (
   spent_on TEXT NOT NULL DEFAULT CURRENT_DATE
 );
 
+CREATE TABLE IF NOT EXISTS enquiries (
+  id TEXT PRIMARY KEY,
+  hospital_id TEXT NOT NULL REFERENCES hospitals(id),
+  treatment_id TEXT REFERENCES treatments(id),
+  patient_name TEXT NOT NULL,
+  patient_phone TEXT NOT NULL,
+  message TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'New' CHECK (status IN ('New', 'Contacted', 'Scheduled', 'Closed')),
+  admin_note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS hospitals_city_idx ON hospitals(city);
 CREATE INDEX IF NOT EXISTS hospitals_category_idx ON hospitals(category);
 CREATE INDEX IF NOT EXISTS doctors_hospital_idx ON doctors(hospital_id);
 CREATE INDEX IF NOT EXISTS plan_expenses_plan_idx ON plan_expenses(plan_id);
+CREATE INDEX IF NOT EXISTS enquiries_hospital_idx ON enquiries(hospital_id);
+CREATE INDEX IF NOT EXISTS enquiries_status_idx ON enquiries(status);

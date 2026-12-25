@@ -31,12 +31,20 @@ export default function AdminHome() {
           care options with context. Changes apply to the local demonstration
           dataset and are not an official quotation.
         </p>
-        <Link
-          href="/admin/pricing"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-[12px] font-semibold text-white hover:bg-[#185c47]"
-        >
-          Manage indicative pricing <ArrowRight size={15} />
-        </Link>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/admin/pricing"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[12px] font-semibold text-on-primary transition hover:opacity-90"
+          >
+            Manage indicative pricing <ArrowRight size={15} />
+          </Link>
+          <Link
+            href="/admin/enquiries"
+            className="inline-flex items-center gap-2 rounded-full border border-stone px-5 py-2.5 text-[12px] font-semibold text-stone transition hover:bg-stone hover:text-on-stone"
+          >
+            View enquiries inbox <ArrowRight size={15} />
+          </Link>
+        </div>
       </div>
     </AppShell>
   );
