@@ -90,6 +90,18 @@ export async function GET(request: Request) {
     (r: { eventType: string }) => r.eventType === "estimate",
   );
 
+  const partnerStats = db
+    .prepare(
+      `SELECT
+         SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS activePartners,
+         SUM(CASE WHEN is_active = 1 AND is_verified = 1 THEN 1 ELSE 0 END) AS verifiedPartners
+       FROM partners`,
+    )
+    .get() as unknown as {
+    activePartners: number | null;
+    verifiedPartners: number | null;
+  };
+
   return Response.json({
     totals: {
       totalEnquiries,
@@ -98,6 +110,8 @@ export async function GET(request: Request) {
       views,
       compares,
       estimates,
+      activePartners: partnerStats?.activePartners ?? 0,
+      verifiedPartners: partnerStats?.verifiedPartners ?? 0,
     },
     enquiriesByStatus,
     enquiriesByHospital,

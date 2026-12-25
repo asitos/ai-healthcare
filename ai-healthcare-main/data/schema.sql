@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS hospitals (
   services TEXT NOT NULL,
   rating REAL NOT NULL CHECK (rating >= 0 AND rating <= 5),
   availability TEXT NOT NULL CHECK (availability IN ('Available', 'Limited')),
+  is_verified INTEGER NOT NULL DEFAULT 0,
   latitude REAL NOT NULL,
   longitude REAL NOT NULL
 );
@@ -95,6 +96,21 @@ CREATE TABLE IF NOT EXISTS facility_events (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS partners (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('lab', 'pharmacy', 'service')),
+  city TEXT NOT NULL REFERENCES cities(name),
+  address TEXT NOT NULL,
+  phone TEXT NOT NULL DEFAULT '',
+  specialties_or_services TEXT NOT NULL DEFAULT '[]',
+  price_tier TEXT NOT NULL DEFAULT 'Standard',
+  is_verified INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS hospitals_city_idx ON hospitals(city);
 CREATE INDEX IF NOT EXISTS hospitals_category_idx ON hospitals(category);
 CREATE INDEX IF NOT EXISTS doctors_hospital_idx ON doctors(hospital_id);
@@ -103,3 +119,5 @@ CREATE INDEX IF NOT EXISTS enquiries_hospital_idx ON enquiries(hospital_id);
 CREATE INDEX IF NOT EXISTS enquiries_status_idx ON enquiries(status);
 CREATE INDEX IF NOT EXISTS facility_events_hospital_idx ON facility_events(hospital_id);
 CREATE INDEX IF NOT EXISTS facility_events_type_idx ON facility_events(event_type);
+CREATE INDEX IF NOT EXISTS partners_city_idx ON partners(city);
+CREATE INDEX IF NOT EXISTS partners_type_idx ON partners(type);

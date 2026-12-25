@@ -41,9 +41,27 @@ export interface Hospital {
   services: string[];
   rating: number;
   availability: "Available" | "Limited";
+  isVerified?: boolean;
   latitude: number;
   longitude: number;
   doctors: string[];
+}
+
+export type PartnerType = "lab" | "pharmacy" | "service";
+
+export interface Partner {
+  id: string;
+  name: string;
+  type: PartnerType;
+  city: string;
+  address: string;
+  phone: string;
+  services: string[];
+  priceTier: string;
+  isVerified: boolean;
+  isActive: boolean;
+  notes: string;
+  createdAt: string;
 }
 
 export interface Doctor {

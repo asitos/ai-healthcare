@@ -30,6 +30,7 @@ type FacilitySettings = {
   specialtiesText: string;
   roomTypes: RoomType[];
   availability: "Available" | "Limited";
+  isVerified: boolean;
   services: string[];
 };
 type PricingEntry = {
@@ -158,6 +159,7 @@ export default function AdminPricingPage() {
                 specialtiesText: facility.specialties.join(", "),
                 roomTypes: facility.roomTypes ?? ["General", "Semi-private", "Private"],
                 availability: facility.availability,
+                isVerified: Boolean(facility.isVerified),
                 services: facility.services,
               },
             ]),
@@ -315,6 +317,7 @@ export default function AdminPricingPage() {
           specialties,
           roomTypes: selectedSettings.roomTypes,
           availability: selectedSettings.availability,
+          isVerified: selectedSettings.isVerified,
           services: selectedSettings.services,
         }),
       });
@@ -328,6 +331,7 @@ export default function AdminPricingPage() {
         specialties: string[];
         roomTypes: RoomType[];
         availability: Hospital["availability"];
+        isVerified: boolean;
         services: string[];
       }>(response, "Facility details could not be saved.");
       setFacilities((current) =>
@@ -382,6 +386,7 @@ export default function AdminPricingPage() {
           specialtiesText: created.specialties.join(", "),
           roomTypes: created.roomTypes ?? ["General", "Semi-private", "Private"],
           availability: created.availability,
+          isVerified: Boolean(created.isVerified),
           services: created.services,
         },
       }));
@@ -933,6 +938,23 @@ export default function AdminPricingPage() {
                       ))}
                     </div>
                   </fieldset>
+                  <label className="mt-4 flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-[10px] font-semibold text-[#566760]">
+                    <input
+                      type="checkbox"
+                      checked={selectedSettings.isVerified}
+                      onChange={(event) =>
+                        setSettings((current) => ({
+                          ...current,
+                          [hospitalId]: {
+                            ...selectedSettings,
+                            isVerified: event.target.checked,
+                          },
+                        }))
+                      }
+                      className="accent-forest"
+                    />
+                    Mark as Verified provider (shows badge on Discovery & Compare)
+                  </label>
                 </>
               )}
               <button

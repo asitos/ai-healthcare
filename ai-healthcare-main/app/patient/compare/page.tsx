@@ -23,6 +23,7 @@ type ComparedFacility = {
   address: string;
   rating: number;
   availability: string;
+  isVerified?: boolean;
   services: string[];
   score: number;
   reasons: string[];
@@ -173,7 +174,14 @@ export default function ComparePage() {
                         <div className="flex items-start gap-2">
                           {index === 0 && <Medal size={15} className="mt-0.5 shrink-0 text-[#b98644]" />}
                           <div>
-                            <p className="text-[11px] font-semibold text-ink">{facility.name}</p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="text-[11px] font-semibold text-ink">{facility.name}</p>
+                              {facility.isVerified && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-mint px-2 py-0.5 text-[8px] font-semibold text-forest">
+                                  <ShieldCheck size={10} /> Verified
+                                </span>
+                              )}
+                            </div>
                             <p className="mt-1 text-[9px] text-muted">{facility.category}</p>
                             <div className="mt-2 flex flex-wrap gap-1">
                               {facility.services.slice(0, 3).map((service) => <span key={service} className="rounded-full bg-[#f3f6f4] px-2 py-1 text-[8px] text-[#64746e]">{service}</span>)}

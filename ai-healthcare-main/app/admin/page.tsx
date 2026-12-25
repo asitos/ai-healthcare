@@ -18,6 +18,7 @@ import {
   ArrowRight,
   BarChart3,
   Eye,
+  HeartHandshake,
   Inbox,
   KeyRound,
   LoaderCircle,
@@ -31,6 +32,8 @@ type AnalyticsData = {
     views: number;
     compares: number;
     estimates: number;
+    activePartners: number;
+    verifiedPartners: number;
   };
   enquiriesByStatus: Array<{ status: string; count: number }>;
   enquiriesByHospital: Array<{
@@ -120,6 +123,14 @@ export default function AdminHome() {
       value: analytics ? analytics.totals.estimates : "—",
       detail: "Facility-specific price checks",
     },
+    {
+      icon: HeartHandshake,
+      label: "Active partners",
+      value: analytics ? analytics.totals.activePartners : "—",
+      detail: analytics
+        ? `${analytics.totals.verifiedPartners} verified listings`
+        : "Loading…",
+    },
   ];
 
   const chartData = [
@@ -150,7 +161,7 @@ export default function AdminHome() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {kpis.map(({ icon: Icon, label, value, detail }) => (
           <div
             key={label}
@@ -293,6 +304,12 @@ export default function AdminHome() {
             className="inline-flex items-center gap-2 rounded-full border border-stone px-5 py-2.5 text-[12px] font-semibold text-stone transition hover:bg-stone hover:text-on-stone"
           >
             View enquiries inbox <ArrowRight size={15} />
+          </Link>
+          <Link
+            href="/admin/partners"
+            className="inline-flex items-center gap-2 rounded-full border border-stone px-5 py-2.5 text-[12px] font-semibold text-stone transition hover:bg-stone hover:text-on-stone"
+          >
+            Manage partners <ArrowRight size={15} />
           </Link>
         </div>
       </div>

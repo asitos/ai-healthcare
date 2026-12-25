@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ClipboardList,
   Compass,
+  HeartHandshake,
   HeartPulse,
   Inbox,
   LayoutDashboard,
@@ -36,6 +37,7 @@ const patientGroups = [
     links: [
       { href: "/patient/assistant", label: "Care assistant", icon: Bot },
       { href: "/patient/discovery", label: "Find care", icon: Compass },
+      { href: "/patient/partners", label: "Partner network", icon: HeartHandshake },
       { href: "/patient/estimator", label: "Cost estimator", icon: WalletCards },
     ],
   },
@@ -75,6 +77,7 @@ export function AppShell({
             { href: "/admin", label: "Overview", icon: LayoutDashboard },
             { href: "/admin/pricing", label: "Pricing & availability", icon: IndianRupee },
             { href: "/admin/enquiries", label: "Enquiries inbox", icon: Inbox },
+            { href: "/admin/partners", label: "Partner network", icon: HeartHandshake },
           ],
         },
       ]
@@ -89,6 +92,7 @@ export function AppShell({
         { href: "/admin", label: "Home", icon: LayoutDashboard },
         { href: "/admin/pricing", label: "Pricing", icon: IndianRupee },
         { href: "/admin/enquiries", label: "Enquiries", icon: Inbox },
+        { href: "/admin/partners", label: "Partners", icon: HeartHandshake },
       ]
       : [
         { href: "/patient", label: "Home", icon: LayoutDashboard },

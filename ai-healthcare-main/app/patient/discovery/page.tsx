@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
@@ -15,6 +16,7 @@ import {
   MapPin,
   Navigation,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Star,
 } from "lucide-react";
@@ -274,6 +276,9 @@ export default function DiscoveryPage() {
               <LocateFixed size={14} /> {userLocation ? "Refresh my location" : "Use my location"}
             </button>
             {userLocation && <p className="text-[9px] leading-relaxed text-muted">Approximate distance from your device; location stays in this browser session.</p>}
+            <Link href="/patient/partners" className="block rounded-xl border border-hairline bg-canvas px-3 py-2.5 text-[10px] font-semibold text-forest hover:border-forest">
+              Labs, pharmacies & home care →
+            </Link>
           </div>
         </aside>
 
@@ -319,7 +324,14 @@ export default function DiscoveryPage() {
                   <div className="flex items-start gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f0f5f2] text-forest"><Building2 size={17} /></span>
                     <div>
-                      <h3 className="text-[12px] font-semibold leading-snug text-ink">{facility.name}</h3>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="text-[12px] font-semibold leading-snug text-ink">{facility.name}</h3>
+                        {facility.isVerified && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-mint px-2 py-0.5 text-[8px] font-semibold text-forest">
+                            <ShieldCheck size={10} /> Verified
+                          </span>
+                        )}
+                      </div>
                       <p className="mt-1 flex items-center gap-1 text-[9px] text-muted"><MapPin size={11} /> {facility.city} · {facility.category}</p>
                       {facility.phone && <p className="mt-0.5 text-[9px] text-stone">Tel: {facility.phone}</p>}
                     </div>

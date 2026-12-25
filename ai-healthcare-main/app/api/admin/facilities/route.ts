@@ -36,7 +36,8 @@ export async function GET() {
   const rows = getDatabase()
     .prepare(
       `SELECT id, name, city, category, address, phone, email, room_types AS roomTypes,
-              specialties, services, rating, availability, latitude, longitude
+              specialties, services, rating, availability, is_verified AS isVerified,
+              latitude, longitude
        FROM hospitals
        ORDER BY name`,
     )
@@ -53,6 +54,7 @@ export async function GET() {
     services: string;
     rating: number;
     availability: "Available" | "Limited";
+    isVerified: number;
     latitude: number;
     longitude: number;
   }>;
@@ -64,6 +66,7 @@ export async function GET() {
       );
       return {
         ...row,
+        isVerified: Boolean(row.isVerified),
         specialties: parseStringList(row.specialties),
         services: parseStringList(row.services),
         roomTypes: rooms.length > 0 ? rooms : roomOptions,
@@ -262,19 +265,31 @@ export async function PATCH(request: Request) {
     email,
     specialties,
     roomTypes,
+    isVerified,
     latitude,
     longitude,
   } = body;
 
-  if (
-    typeof hospitalId !== "string" ||
-    (availability !== "Available" && availability !== "Limited") ||
-    !Array.isArray(services) ||
-    services.some(
-      (service) =>
-        typeof service !== "string" || !serviceOptions.includes(service),
-    )
-  ) {
+  const targetId =
+    typeof hospitalId === "string" && hospitalId.trim()
+      ? hospitalId.trim()
+      : typeof body.id === "string" && body.id.trim()
+        ? body.id.trim()
+        : "";
+
+  const hasValidAvailability =
+    availability === undefined ||
+    availability === "Available" ||
+    availability === "Limited";
+  const hasValidServices =
+    services === undefined ||
+    (Array.isArray(services) &&
+      services.every(
+        (service) =>
+          typeof service === "string" && serviceOptions.includes(service),
+      ));
+
+  if (!targetId || !hasValidAvailability || !hasValidServices) {
     return Response.json(
       { error: "Choose a facility, valid availability, and supported services." },
       { status: 400 },
@@ -285,10 +300,10 @@ export async function PATCH(request: Request) {
   const current = db
     .prepare(
       `SELECT id, name, city, category, address, phone, email, room_types AS roomTypes,
-              specialties, latitude, longitude
+              specialties, availability, services, is_verified AS isVerified, latitude, longitude
        FROM hospitals WHERE id = ?`,
     )
-    .get(hospitalId) as
+    .get(targetId) as
     | {
         id: string;
         name: string;
@@ -299,6 +314,9 @@ export async function PATCH(request: Request) {
         email: string;
         roomTypes: string;
         specialties: string;
+        availability: "Available" | "Limited";
+        services: string;
+        isVerified: number;
         latitude: number;
         longitude: number;
       }
@@ -370,12 +388,20 @@ export async function PATCH(request: Request) {
       ? longitude
       : current.longitude;
 
-  const uniqueServices = [...new Set(services)];
+  const nextAvailability =
+    availability === "Available" || availability === "Limited"
+      ? availability
+      : current.availability;
+  const nextVerified =
+    typeof isVerified === "boolean" ? isVerified : Boolean(current.isVerified);
+  const uniqueServices = Array.isArray(services)
+    ? [...new Set(services as string[])]
+    : parseStringList(current.services);
   db.prepare(
     `UPDATE hospitals
      SET name = ?, city = ?, category = ?, address = ?, phone = ?, email = ?,
          room_types = ?, specialties = ?, availability = ?, services = ?,
-         latitude = ?, longitude = ?
+         is_verified = ?, latitude = ?, longitude = ?
      WHERE id = ?`,
   ).run(
     nextName,
@@ -388,16 +414,17 @@ export async function PATCH(request: Request) {
     JSON.stringify(
       nextSpecialties.length > 0 ? nextSpecialties : ["General Surgery"],
     ),
-    availability,
+    nextAvailability,
     JSON.stringify(uniqueServices),
+    nextVerified ? 1 : 0,
     nextLat,
     nextLon,
-    hospitalId,
+    targetId,
   );
 
   return Response.json({
     saved: true,
-    hospitalId,
+    hospitalId: targetId,
     name: nextName,
     city: nextCity,
     category: nextCategory,
@@ -406,8 +433,9 @@ export async function PATCH(request: Request) {
     email: nextEmail,
     roomTypes: nextRooms,
     specialties: nextSpecialties,
-    availability,
+    availability: nextAvailability,
     services: uniqueServices,
+    isVerified: nextVerified,
     latitude: nextLat,
     longitude: nextLon,
   });

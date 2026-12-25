@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import dataset from "@/data/healthcare.json";
 import doctors from "@/data/doctors.json";
+import partners from "@/data/partners.json";
 
 let connection: DatabaseSync | undefined;
 
@@ -74,6 +75,73 @@ function runMigrations(db: DatabaseSync): void {
         `ALTER TABLE hospitals ADD COLUMN room_types TEXT NOT NULL DEFAULT '["General","Semi-private","Private"]'`,
       );
     } catch {}
+  }
+  if (!hospitalColNames.has("is_verified")) {
+    try {
+      db.exec("ALTER TABLE hospitals ADD COLUMN is_verified INTEGER NOT NULL DEFAULT 0");
+    } catch {}
+  }
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS partners (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL CHECK (type IN ('lab', 'pharmacy', 'service')),
+      city TEXT NOT NULL REFERENCES cities(name),
+      address TEXT NOT NULL,
+      phone TEXT NOT NULL DEFAULT '',
+      specialties_or_services TEXT NOT NULL DEFAULT '[]',
+      price_tier TEXT NOT NULL DEFAULT 'Standard',
+      is_verified INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS partners_city_idx ON partners(city);
+    CREATE INDEX IF NOT EXISTS partners_type_idx ON partners(type);
+  `);
+
+  const verifiedHospitalCount = db
+    .prepare("SELECT COUNT(*) AS count FROM hospitals WHERE is_verified = 1")
+    .get() as { count: number };
+  if (verifiedHospitalCount.count === 0) {
+    db.prepare(
+      `UPDATE hospitals SET is_verified = 1
+       WHERE id IN ('hamidia-bhopal', 'all-india-institute-of-medical-sciences-aiims-bh-bhopal', 'bombay-hospital-indore', 'sms-jaipur', 'kgmu-lucknow', 'grmc-gwalior')`,
+    ).run();
+  }
+
+  const partnerCount = db
+    .prepare("SELECT COUNT(*) AS count FROM partners")
+    .get() as { count: number };
+  if (partnerCount.count === 0) {
+    const insertPartner = db.prepare(
+      `INSERT OR IGNORE INTO partners
+        (id, name, type, city, address, phone, specialties_or_services, price_tier, is_verified, is_active, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    db.exec("BEGIN");
+    try {
+      for (const item of partners) {
+        insertPartner.run(
+          item.id,
+          item.name,
+          item.type,
+          item.city,
+          item.address,
+          item.phone,
+          JSON.stringify(item.services),
+          item.priceTier,
+          item.isVerified ? 1 : 0,
+          item.isActive ? 1 : 0,
+          item.notes,
+        );
+      }
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
   }
 }
 

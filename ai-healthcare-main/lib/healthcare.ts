@@ -4,6 +4,8 @@ import type {
   City,
   Hospital,
   HospitalCategory,
+  Partner,
+  PartnerType,
   RoomType,
   Treatment,
 } from "@/lib/types";
@@ -61,7 +63,8 @@ export function listFacilities(filters: {
   const rows = db
     .prepare(
       `SELECT h.id, h.name, h.city, h.category, h.address, h.phone, h.email, h.room_types AS roomTypes,
-              h.specialties, h.services, h.rating, h.availability, h.latitude, h.longitude, c.tier AS cityTier
+              h.specialties, h.services, h.rating, h.availability, h.is_verified AS isVerified,
+              h.latitude, h.longitude, c.tier AS cityTier
        FROM hospitals h
        JOIN cities c ON c.name = h.city
        ${whereClause}
@@ -80,6 +83,7 @@ export function listFacilities(filters: {
     services: string;
     rating: number;
     availability: Hospital["availability"];
+    isVerified: number;
     latitude: number;
     longitude: number;
     cityTier: City["tier"];
@@ -117,6 +121,7 @@ export function listFacilities(filters: {
         services: parseStringArray(row.services),
         rating: row.rating,
         availability: row.availability,
+        isVerified: Boolean(row.isVerified),
         latitude: row.latitude,
         longitude: row.longitude,
         doctors: doctorsByHospital.get(row.id) ?? [],
@@ -127,6 +132,127 @@ export function listFacilities(filters: {
       (hospital) =>
         !filters.specialty || hospital.specialties.includes(filters.specialty),
     );
+}
+
+export function listPartners(filters: {
+  city?: string;
+  type?: PartnerType;
+  verifiedOnly?: boolean;
+  activeOnly?: boolean;
+  q?: string;
+} = {}): Partner[] {
+  const conditions: string[] = [];
+  const params: Array<string | number> = [];
+  if (filters.activeOnly) {
+    conditions.push("is_active = 1");
+  }
+  if (filters.city) {
+    conditions.push("city = ?");
+    params.push(filters.city);
+  }
+  if (filters.type) {
+    conditions.push("type = ?");
+    params.push(filters.type);
+  }
+  if (filters.verifiedOnly) {
+    conditions.push("is_verified = 1");
+  }
+  const whereClause =
+    conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  const rows = getDatabase()
+    .prepare(
+      `SELECT id, name, type, city, address, phone,
+              specialties_or_services AS services, price_tier AS priceTier,
+              is_verified AS isVerified, is_active AS isActive, notes,
+              created_at AS createdAt
+       FROM partners
+       ${whereClause}
+       ORDER BY is_verified DESC, name ASC`,
+    )
+    .all(...params) as unknown as Array<{
+    id: string;
+    name: string;
+    type: PartnerType;
+    city: string;
+    address: string;
+    phone: string;
+    services: string;
+    priceTier: string;
+    isVerified: number;
+    isActive: number;
+    notes: string;
+    createdAt: string;
+  }>;
+
+  const query = filters.q?.trim().toLowerCase() || "";
+  return rows
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      type: row.type,
+      city: row.city,
+      address: row.address,
+      phone: row.phone,
+      services: parseStringArray(row.services),
+      priceTier: row.priceTier,
+      isVerified: Boolean(row.isVerified),
+      isActive: Boolean(row.isActive),
+      notes: row.notes,
+      createdAt: row.createdAt,
+    }))
+    .filter(
+      (partner) =>
+        !query ||
+        partner.name.toLowerCase().includes(query) ||
+        partner.address.toLowerCase().includes(query) ||
+        partner.services.some((s) => s.toLowerCase().includes(query)),
+    );
+}
+
+export function createPartner(input: {
+  name: string;
+  type: PartnerType;
+  city: string;
+  address: string;
+  phone: string;
+  services: string[];
+  priceTier: string;
+  notes: string;
+  isVerified: boolean;
+  isActive: boolean;
+}): Partner {
+  const db = getDatabase();
+  const baseSlug = `${input.name}-${input.city}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 48) || "partner";
+  let id = baseSlug;
+  let suffix = 2;
+  while (db.prepare("SELECT 1 FROM partners WHERE id = ?").get(id)) {
+    id = `${baseSlug}-${suffix++}`;
+  }
+
+  db.prepare(
+    `INSERT INTO partners
+      (id, name, type, city, address, phone, specialties_or_services, price_tier, is_verified, is_active, notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    input.name,
+    input.type,
+    input.city,
+    input.address,
+    input.phone,
+    JSON.stringify(input.services),
+    input.priceTier,
+    input.isVerified ? 1 : 0,
+    input.isActive ? 1 : 0,
+    input.notes,
+  );
+
+  return listPartners({}).find((p) => p.id === id)!;
 }
 
 export function listDoctors(filters: {
