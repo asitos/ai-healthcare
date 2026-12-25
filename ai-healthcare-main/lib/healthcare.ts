@@ -28,29 +28,89 @@ export interface CostEstimate {
   source: string;
 }
 
+function parseStringArray(raw: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export function listFacilities(filters: {
   city?: string;
   specialty?: string;
   category?: string;
 } = {}): Array<Hospital & { cityTier: City["tier"] }> {
-  const cityByName = new Map(getCities().map((city) => [city.name, city]));
-  return dataset.hospitals
-    .filter((hospital) =>
-      (!filters.city || hospital.city === filters.city) &&
-      (!filters.category || hospital.category === filters.category) &&
-      (!filters.specialty || hospital.specialties.includes(filters.specialty)),
+  const db = getDatabase();
+  const conditions: string[] = [];
+  const params: string[] = [];
+  if (filters.city) {
+    conditions.push("h.city = ?");
+    params.push(filters.city);
+  }
+  if (filters.category) {
+    conditions.push("h.category = ?");
+    params.push(filters.category);
+  }
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  const rows = db
+    .prepare(
+      `SELECT h.id, h.name, h.city, h.category, h.address, h.specialties, h.services,
+              h.rating, h.availability, h.latitude, h.longitude, c.tier AS cityTier
+       FROM hospitals h
+       JOIN cities c ON c.name = h.city
+       ${whereClause}
+       ORDER BY h.rating DESC`,
     )
-    .map((hospital) => {
-      const city = cityByName.get(hospital.city);
-      if (!city) throw new Error(`Facility ${hospital.id} references an unknown city.`);
-      return {
-        ...hospital,
-        category: hospital.category as HospitalCategory,
-        availability: hospital.availability as Hospital["availability"],
-        cityTier: city.tier,
-      };
-    })
-    .sort((a, b) => b.rating - a.rating);
+    .all(...params) as unknown as Array<{
+    id: string;
+    name: string;
+    city: string;
+    category: HospitalCategory;
+    address: string;
+    specialties: string;
+    services: string;
+    rating: number;
+    availability: Hospital["availability"];
+    latitude: number;
+    longitude: number;
+    cityTier: City["tier"];
+  }>;
+
+  const doctorRows = db
+    .prepare("SELECT id, hospital_id FROM doctors")
+    .all() as unknown as Array<{ id: string; hospital_id: string }>;
+  const doctorsByHospital = new Map<string, string[]>();
+  for (const doc of doctorRows) {
+    const list = doctorsByHospital.get(doc.hospital_id) ?? [];
+    list.push(doc.id);
+    doctorsByHospital.set(doc.hospital_id, list);
+  }
+
+  return rows
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      city: row.city,
+      category: row.category,
+      address: row.address,
+      specialties: parseStringArray(row.specialties),
+      services: parseStringArray(row.services),
+      rating: row.rating,
+      availability: row.availability,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      doctors: doctorsByHospital.get(row.id) ?? [],
+      cityTier: row.cityTier,
+    }))
+    .filter(
+      (hospital) =>
+        !filters.specialty || hospital.specialties.includes(filters.specialty),
+    );
 }
 
 export function getTreatment(id: string): Treatment | undefined {
