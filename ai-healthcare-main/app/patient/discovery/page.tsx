@@ -288,6 +288,7 @@ export default function DiscoveryPage() {
                     <div>
                       <h3 className="text-[12px] font-semibold leading-snug text-ink">{facility.name}</h3>
                       <p className="mt-1 flex items-center gap-1 text-[9px] text-muted"><MapPin size={11} /> {facility.city} · {facility.category}</p>
+                      {facility.phone && <p className="mt-0.5 text-[9px] text-stone">Tel: {facility.phone}</p>}
                     </div>
                   </div>
                   <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#fff7e8] px-2 py-1 text-[9px] font-semibold text-[#a57537]"><Star size={11} fill="currentColor" /> {facility.rating.toFixed(1)}</span>

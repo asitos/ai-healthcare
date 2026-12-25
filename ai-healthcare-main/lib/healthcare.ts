@@ -60,8 +60,8 @@ export function listFacilities(filters: {
 
   const rows = db
     .prepare(
-      `SELECT h.id, h.name, h.city, h.category, h.address, h.specialties, h.services,
-              h.rating, h.availability, h.latitude, h.longitude, c.tier AS cityTier
+      `SELECT h.id, h.name, h.city, h.category, h.address, h.phone, h.email, h.room_types AS roomTypes,
+              h.specialties, h.services, h.rating, h.availability, h.latitude, h.longitude, c.tier AS cityTier
        FROM hospitals h
        JOIN cities c ON c.name = h.city
        ${whereClause}
@@ -73,6 +73,9 @@ export function listFacilities(filters: {
     city: string;
     category: HospitalCategory;
     address: string;
+    phone: string;
+    email: string;
+    roomTypes: string;
     specialties: string;
     services: string;
     rating: number;
@@ -93,25 +96,87 @@ export function listFacilities(filters: {
   }
 
   return rows
-    .map((row) => ({
-      id: row.id,
-      name: row.name,
-      city: row.city,
-      category: row.category,
-      address: row.address,
-      specialties: parseStringArray(row.specialties),
-      services: parseStringArray(row.services),
-      rating: row.rating,
-      availability: row.availability,
-      latitude: row.latitude,
-      longitude: row.longitude,
-      doctors: doctorsByHospital.get(row.id) ?? [],
-      cityTier: row.cityTier,
-    }))
+    .map((row) => {
+      const parsedRooms = parseStringArray(row.roomTypes).filter(
+        (room): room is RoomType =>
+          room === "General" || room === "Semi-private" || room === "Private",
+      );
+      return {
+        id: row.id,
+        name: row.name,
+        city: row.city,
+        category: row.category,
+        address: row.address,
+        phone: row.phone,
+        email: row.email,
+        roomTypes:
+          parsedRooms.length > 0
+            ? parsedRooms
+            : (["General", "Semi-private", "Private"] as RoomType[]),
+        specialties: parseStringArray(row.specialties),
+        services: parseStringArray(row.services),
+        rating: row.rating,
+        availability: row.availability,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        doctors: doctorsByHospital.get(row.id) ?? [],
+        cityTier: row.cityTier,
+      };
+    })
     .filter(
       (hospital) =>
         !filters.specialty || hospital.specialties.includes(filters.specialty),
     );
+}
+
+export function listDoctors(filters: {
+  city?: string;
+  specialty?: string;
+  category?: string;
+  hospitalId?: string;
+} = {}) {
+  const conditions: string[] = [];
+  const params: string[] = [];
+  if (filters.city) {
+    conditions.push("h.city = ?");
+    params.push(filters.city);
+  }
+  if (filters.specialty) {
+    conditions.push("d.specialty = ?");
+    params.push(filters.specialty);
+  }
+  if (filters.category) {
+    conditions.push("h.category = ?");
+    params.push(filters.category);
+  }
+  if (filters.hospitalId) {
+    conditions.push("d.hospital_id = ?");
+    params.push(filters.hospitalId);
+  }
+  const whereClause =
+    conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  return getDatabase()
+    .prepare(
+      `SELECT d.id, d.name, d.specialty, d.hospital_id AS hospitalId,
+              d.experience, d.consultation_fee AS consultationFee,
+              h.name AS hospitalName, h.city, h.category
+       FROM doctors d
+       JOIN hospitals h ON h.id = d.hospital_id
+       ${whereClause}
+       ORDER BY d.experience DESC, d.name ASC`,
+    )
+    .all(...params) as unknown as Array<{
+    id: string;
+    name: string;
+    specialty: string;
+    hospitalId: string;
+    experience: number;
+    consultationFee: number;
+    hospitalName: string;
+    city: string;
+    category: HospitalCategory;
+  }>;
 }
 
 export function getTreatment(id: string): Treatment | undefined {

@@ -53,6 +53,28 @@ function runMigrations(db: DatabaseSync): void {
       );
     } catch {}
   }
+
+  const hospitalCols = db
+    .prepare("PRAGMA table_info(hospitals)")
+    .all() as unknown as Array<{ name: string }>;
+  const hospitalColNames = new Set(hospitalCols.map((c) => c.name));
+  if (!hospitalColNames.has("phone")) {
+    try {
+      db.exec("ALTER TABLE hospitals ADD COLUMN phone TEXT NOT NULL DEFAULT ''");
+    } catch {}
+  }
+  if (!hospitalColNames.has("email")) {
+    try {
+      db.exec("ALTER TABLE hospitals ADD COLUMN email TEXT NOT NULL DEFAULT ''");
+    } catch {}
+  }
+  if (!hospitalColNames.has("room_types")) {
+    try {
+      db.exec(
+        `ALTER TABLE hospitals ADD COLUMN room_types TEXT NOT NULL DEFAULT '["General","Semi-private","Private"]'`,
+      );
+    } catch {}
+  }
 }
 
 function syncHospitals(db: DatabaseSync): void {

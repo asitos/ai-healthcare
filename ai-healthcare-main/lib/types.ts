@@ -34,6 +34,9 @@ export interface Hospital {
   city: string;
   category: HospitalCategory;
   address: string;
+  phone?: string;
+  email?: string;
+  roomTypes?: RoomType[];
   specialties: string[];
   services: string[];
   rating: number;
