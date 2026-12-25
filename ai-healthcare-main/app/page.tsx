@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BackgroundDna } from "@/components/BackgroundDna";
 import { CarePathwaySection } from "@/components/CarePathwaySection";
+import { InteractiveDotBackground } from "@/components/InteractiveDotBackground";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
   ArrowDown,
@@ -30,6 +31,7 @@ const tools = [
   {
     icon: Bot,
     number: "01",
+    href: "/patient/assistant",
     title: "Start with a question",
     description:
       "Get general care-navigation guidance in English or Hindi, with clear reminders to consult a clinician.",
@@ -39,6 +41,7 @@ const tools = [
   {
     icon: IndianRupee,
     number: "02",
+    href: "/patient/estimator",
     title: "Understand the costs",
     description:
       "See an itemized indicative range shaped by city tier, facility category, and room type.",
@@ -48,6 +51,7 @@ const tools = [
   {
     icon: MapPin,
     number: "03",
+    href: "/patient/discovery",
     title: "Explore nearby care",
     description:
       "Browse hospital and doctor listings across Indian cities, compare options, and view facilities on a map.",
@@ -57,6 +61,7 @@ const tools = [
   {
     icon: WalletCards,
     number: "04",
+    href: "/patient/planner",
     title: "Plan the next step",
     description:
       "Keep a simple care budget, track planned expenses, and note upcoming appointments.",
@@ -71,13 +76,7 @@ export default function Home() {
       id="landing-page-root"
       className="relative min-h-screen overflow-x-clip bg-canvas text-ink"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[840px]"
-      >
-        <div className="hero-dot-matrix absolute inset-0" />
-        <div className="hero-sage-glow absolute left-[14%] top-[4%] h-[460px] w-[460px] rounded-full sm:h-[560px] sm:w-[560px]" />
-      </div>
+      <InteractiveDotBackground />
       <BackgroundDna />
       <header className="relative z-10 mx-auto flex h-[76px] max-w-[1240px] items-center justify-between border-b border-hairline px-5 md:px-8">
         <Link href="/" className="flex items-center gap-3" aria-label="MediBot home">
@@ -126,8 +125,8 @@ export default function Home() {
             <span className="italic text-forest">with clarity.</span>
           </h1>
           <p className="mt-6 max-w-[520px] text-body-sm leading-relaxed text-stone sm:text-body">
-            Explore care options, understand indicative costs, and organize what
-            comes next—in one calm, practical space.
+            Explore care options, understand indicative costs, and organize your
+            next steps in one place.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
@@ -158,23 +157,23 @@ export default function Home() {
 
         <div className="mx-auto w-full max-w-[510px] md:ml-auto">
           <div className="rounded-lg border border-hairline bg-surface/95 p-5 shadow-card backdrop-blur-[2px] sm:p-6">
-            <div className="flex items-center justify-between border-b border-hairline pb-4">
+            <div className="border-b border-hairline pb-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sage-pale text-forest">
                   <HeartPulse size={17} />
                 </span>
                 <div>
                   <p className="text-ui font-semibold text-ink">Your care workspace</p>
-                  <p className="text-caption text-ash">A clear view of your options</p>
+                  <p className="text-caption text-ash">Direct links to patient tools</p>
                 </div>
               </div>
-              <span className="rounded-full border border-hairline bg-canvas px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-stone">
-                Preview
-              </span>
             </div>
 
             <div className="grid gap-3 py-4 sm:grid-cols-2">
-              <div className="rounded-lg border border-hairline bg-canvas p-4">
+              <Link
+                href="/patient/assistant"
+                className="group block rounded-lg border border-hairline bg-canvas p-4 transition hover:border-forest/50 hover:shadow-card"
+              >
                 <div className="flex items-center justify-between">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-pale text-forest">
                     <Bot size={16} />
@@ -183,13 +182,17 @@ export default function Home() {
                 </div>
                 <p className="mt-4 text-ui font-semibold text-ink">Care guidance</p>
                 <p className="mt-1 text-caption leading-relaxed text-stone">
-                  Find a helpful next step—not a diagnosis.
+                  Find a practical next step, not a diagnosis.
                 </p>
                 <div className="mt-3 flex items-center gap-1.5 text-caption font-semibold text-forest">
-                  Ask a question <ArrowRight size={12} />
+                  Ask a question{" "}
+                  <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </div>
-              <div className="rounded-lg border border-hairline bg-canvas p-4">
+              </Link>
+              <Link
+                href="/patient/estimator"
+                className="group block rounded-lg border border-hairline bg-canvas p-4 transition hover:border-gold/60 hover:shadow-card"
+              >
                 <div className="flex items-center justify-between">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold-pale/60 text-espresso">
                     <IndianRupee size={16} />
@@ -201,12 +204,16 @@ export default function Home() {
                   See the factors behind a price range.
                 </p>
                 <div className="mt-3 flex items-center gap-1.5 text-caption font-semibold text-gold">
-                  Explore costs <ArrowRight size={12} />
+                  Explore costs{" "}
+                  <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </div>
+              </Link>
             </div>
 
-            <div className="rounded-lg border border-hairline bg-canvas p-4">
+            <Link
+              href="/patient/compare"
+              className="group block rounded-lg border border-hairline bg-canvas p-4 transition hover:border-stone/50 hover:shadow-card"
+            >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface text-clay">
@@ -217,25 +224,31 @@ export default function Home() {
                     <p className="text-caption text-ash">Compare hospitals across 7 cities</p>
                   </div>
                 </div>
-                <ArrowRight size={15} className="shrink-0 text-stone" />
+                <ArrowRight
+                  size={15}
+                  className="shrink-0 text-stone transition-transform group-hover:translate-x-0.5"
+                />
               </div>
               <div className="mt-3 grid grid-cols-3 gap-1.5" aria-hidden="true">
                 <span className="h-1.5 rounded-full bg-forest" />
                 <span className="h-1.5 rounded-full bg-gold-soft" />
                 <span className="h-1.5 rounded-full bg-hairline" />
               </div>
-            </div>
+            </Link>
 
-            <div className="mt-3 flex items-start gap-2.5 rounded-md border-l-2 border-error bg-error/5 px-3.5 py-3">
+            <Link
+              href="/patient/emergency"
+              className="mt-3 flex items-start gap-2.5 rounded-md border-l-2 border-error bg-error/5 px-3.5 py-3 transition hover:bg-error/10"
+            >
               <Siren size={14} className="mt-0.5 shrink-0 text-error" />
               <p className="text-caption leading-relaxed text-stone">
                 If it may be an emergency, call <strong className="text-ink">112</strong>.
                 MediBot is not an emergency service.
               </p>
-            </div>
+            </Link>
           </div>
           <p className="mt-3 text-right text-caption text-ash">
-            Illustrative interface · synthetic pricing model
+            Synthetic pricing data
           </p>
         </div>
       </section>
@@ -260,9 +273,10 @@ export default function Home() {
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {tools.map(({ icon: Icon, number, title, description, label, badgeClass }) => (
-              <article
+            {tools.map(({ icon: Icon, number, href, title, description, label, badgeClass }) => (
+              <Link
                 key={number}
+                href={href}
                 className="group flex flex-col rounded-lg bg-canvas p-6 text-ink transition hover:-translate-y-0.5"
               >
                 <div className="flex items-center justify-between">
@@ -279,7 +293,7 @@ export default function Home() {
                   <span className="text-caption font-semibold text-stone">{label}</span>
                   <Check size={14} className="text-olive" />
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
         </div>
@@ -292,7 +306,7 @@ export default function Home() {
           </span>
           <div>
             <h2 className="font-display text-[24px] font-light leading-snug text-ink">
-              A guide for your next conversation—not a substitute for care.
+              A guide for your next conversation, not a substitute for care.
             </h2>
             <p className="mt-2 max-w-[700px] text-ui leading-relaxed text-stone">
               MediBot offers general navigation, not medical diagnosis or

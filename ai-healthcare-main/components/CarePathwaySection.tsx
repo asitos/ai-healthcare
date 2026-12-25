@@ -40,7 +40,7 @@ const stages = [
     logic:
       "Base package costs multiplied by city-tier factor, category factor (Government to Corporate), room factor, and any facility pricing override.",
     output: "5-line itemized min–max INR range with estimate confidence indicator",
-    safeguard: "Synthetic indicative rates inspired by CGHS and Ayushman Bharat structures—not official quotes.",
+    safeguard: "Synthetic indicative rates modeled on CGHS and Ayushman Bharat structures, not official quotes.",
   },
   {
     step: "03",

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { KeyRound, Lock, Unlock } from "lucide-react";
+import { Check, KeyRound, Lock } from "lucide-react";
 
 const ADMIN_KEY_STORAGE = "aarogyapath-admin-key";
 
@@ -72,8 +72,8 @@ export function AdminKeyBar({
         </label>
         <p className="mt-0.5 text-[9px] text-muted">
           {adminKey
-            ? "Session key active for administrator reads and writes."
-            : "ADMIN_API_KEY is required to read and update administrator data."}
+            ? "Session key active for administrator actions."
+            : "Admin key required to read and update records."}
         </p>
       </div>
       <div className="flex w-full max-w-[360px] flex-wrap items-center gap-2">
@@ -83,14 +83,14 @@ export function AdminKeyBar({
           autoComplete="current-password"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Enter ADMIN_API_KEY"
+          placeholder="Enter admin key"
           className="min-w-[180px] flex-1 rounded-lg border border-line bg-white px-3 py-2 text-[10px] text-ink outline-none focus:border-forest"
         />
         <button
           type="submit"
           className="inline-flex items-center gap-1 rounded-lg bg-forest px-3 py-2 text-[10px] font-semibold text-white hover:bg-[#185c47]"
         >
-          <Unlock size={12} /> {adminKey ? "Update" : "Unlock"}
+          <Check size={12} /> {adminKey ? "Update" : "Apply"}
         </button>
         {adminKey && (
           <button

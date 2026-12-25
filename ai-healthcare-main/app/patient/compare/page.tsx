@@ -103,7 +103,7 @@ export default function ComparePage() {
   return (
     <AppShell
       title="Compare with context, not guesswork."
-      subtitle="A transparent look at indicative cost, relevant services, and why each facility appears in your results."
+      subtitle="Side-by-side costs, services, and availability across facilities."
     >
       <div className="mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4 shadow-card">
         <label className="min-w-[180px] flex-1 text-[10px] font-semibold text-[#566760]">

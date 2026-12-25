@@ -4,7 +4,6 @@ import {
   Bot,
   ClipboardCheck,
   MapPin,
-  ShieldCheck,
   WalletCards,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -44,15 +43,12 @@ export default function PatientHome() {
   return (
     <AppShell
       title="Good care starts with a clear next step."
-      subtitle="A thoughtful place to explore care options, understand costs, and plan ahead."
+      subtitle="Compare treatment costs, find hospitals, and track your care budget."
     >
       <section className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
         <div className="relative overflow-hidden rounded-lg bg-forest-band p-7 text-on-dark md:p-9">
           <div className="relative max-w-[540px]">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-on-dark/15 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em]">
-              <ShieldCheck size={13} /> Here to help you navigate
-            </span>
-            <h2 className="mt-5 font-display text-[30px] font-light leading-[1.15] md:text-[38px]">
+            <h2 className="font-display text-[30px] font-light leading-[1.15] md:text-[38px]">
               Care that makes sense for you, and your budget.
             </h2>
             <p className="mt-3 max-w-[440px] text-[14px] leading-relaxed text-on-dark/80">
@@ -102,8 +98,8 @@ export default function PatientHome() {
       <section className="mt-9">
         <div className="mb-4 flex items-end justify-between">
           <div>
-            <h2 className="font-display text-[24px] font-light text-ink">What would help today?</h2>
-            <p className="mt-1 text-[13px] text-ash">Choose a place to begin. You’re in control.</p>
+            <h2 className="font-display text-[24px] font-light text-ink">Patient tools</h2>
+            <p className="mt-1 text-[13px] text-ash">Choose a tool to get started.</p>
           </div>
           <Link href="/patient/discovery" className="hidden items-center gap-1 text-[12px] font-semibold text-stone hover:text-ink sm:flex">
             Explore all <ArrowRight size={13} />

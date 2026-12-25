@@ -302,17 +302,6 @@ textarea {
   font-weight: 600;
 }
 
-.hero-dot-matrix {
-  background-image: radial-gradient(circle, rgb(var(--rgb-forest) / 0.18) 1.25px, transparent 1.25px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse 82% 78% at 50% 44%, black 42%, transparent 92%);
-  -webkit-mask-image: radial-gradient(ellipse 82% 78% at 50% 44%, black 42%, transparent 92%);
-}
-
-:root[data-theme="dark"] .hero-dot-matrix {
-  background-image: radial-gradient(circle, rgba(153, 246, 228, 0.2) 1.25px, transparent 1.25px);
-}
-
 @keyframes hero-sage-pulse {
   0%,
   100% {

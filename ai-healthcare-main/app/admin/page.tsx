@@ -186,7 +186,7 @@ export default function AdminHome() {
     {
       icon: Inbox,
       label: "Total enquiries",
-      value: analytics ? analytics.totals.totalEnquiries : "—",
+      value: analytics ? analytics.totals.totalEnquiries : "--",
       detail: analytics
         ? `${analytics.totals.newEnquiries} pending follow-up`
         : "Loading…",
@@ -194,13 +194,13 @@ export default function AdminHome() {
     {
       icon: Activity,
       label: "Cost estimates run",
-      value: analytics ? analytics.totals.estimates : "—",
+      value: analytics ? analytics.totals.estimates : "--",
       detail: "Facility-specific price checks",
     },
     {
       icon: IndianRupee,
       label: "Active price overrides",
-      value: analytics ? analytics.totals.activePriceOverrides : "—",
+      value: analytics ? analytics.totals.activePriceOverrides : "--",
       detail: analytics
         ? `${analytics.totals.facilitiesWithPricing} facilities customized`
         : "Loading…",
@@ -208,7 +208,7 @@ export default function AdminHome() {
     {
       icon: ShieldCheck,
       label: "Verified partners",
-      value: analytics ? analytics.totals.verifiedPartners : "—",
+      value: analytics ? analytics.totals.verifiedPartners : "--",
       detail: analytics
         ? `${analytics.totals.activePartners} active listings`
         : "Loading…",
@@ -239,8 +239,8 @@ export default function AdminHome() {
   return (
     <AppShell
       mode="admin"
-      title="A clearer view of your care services."
-      subtitle="Live patient enquiry counts, engagement events, and facility pricing tools."
+      title="Operations overview"
+      subtitle="Enquiries, engagement activity, pricing overrides, and partner approvals."
     >
       {error && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-[10px] text-red-700">
@@ -374,7 +374,7 @@ export default function AdminHome() {
                   </ResponsiveContainer>
                 ) : (
                   <div className="flex h-full items-center justify-center text-[11px] text-muted">
-                    Unlock administrator access to view engagement trends.
+                    Enter the administrator key to view engagement trends.
                   </div>
                 )}
               </div>
@@ -472,7 +472,7 @@ export default function AdminHome() {
 
               {!analytics ? (
                 <p className="mt-4 text-[11px] text-muted">
-                  Unlock administrator access to inspect enquiry and pricing alerts.
+                  Enter the administrator key to inspect enquiry and pricing alerts.
                 </p>
               ) : staleEnquiries.length > 0 ? (
                 <div className="mt-3 space-y-2.5">
@@ -574,7 +574,7 @@ export default function AdminHome() {
 
               {!analytics ? (
                 <p className="mt-4 text-[11px] text-muted">
-                  Unlock administrator access to review partner onboarding submissions.
+                  Enter the administrator key to review partner submissions.
                 </p>
               ) : pendingPartners.length === 0 ? (
                 <p className="mt-4 text-[11px] text-muted">
@@ -665,7 +665,7 @@ export default function AdminHome() {
                 Top facilities by activity
               </h2>
               <p className="mt-1 text-[10px] text-muted">
-                Real-time breakdown across discovery, compare, estimate, and enquiries
+                Activity breakdown across discovery, compare, estimate, and enquiries
               </p>
             </div>
             {analytics && analytics.eventsByHospital.length > 0 ? (
@@ -708,10 +708,10 @@ export default function AdminHome() {
       )}
 
       <div className="mt-5 rounded-2xl border border-line bg-white p-6 shadow-card">
-        <p className="text-[14px] font-semibold text-ink">Keep your information useful</p>
+        <p className="text-[14px] font-semibold text-ink">Manage directory records</p>
         <p className="mt-2 max-w-2xl text-[12px] leading-relaxed text-muted">
-          Review indicative pricing, service availability, and patient callback
-          enquiries stored in the local SQLite database.
+          Update facility pricing, service availability, and patient callback
+          enquiries stored in SQLite.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link

@@ -147,7 +147,7 @@ export default function EstimatorPage() {
   return (
     <AppShell
       title="Know the range before you decide."
-      subtitle="A transparent estimate, shaped by your city, facility type, and room choice."
+      subtitle="Itemized cost ranges by city, facility category, and room type."
     >
       <div className="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
         <form onSubmit={calculate} className="rounded-[22px] border border-line bg-white p-5 shadow-card md:p-6">
