@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
   Activity,
@@ -17,6 +17,7 @@ import {
   HeartPulse,
   Inbox,
   LayoutDashboard,
+  LogOut,
   MapPin,
   Menu,
   MoreHorizontal,
@@ -69,6 +70,7 @@ export function AppShell({
   mode?: "patient" | "admin";
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [patientSession, setPatientSession] = useState<PatientSession | null>(null);
 
@@ -82,7 +84,14 @@ export function AppShell({
         setPatientSession(data?.authenticated && data.patient ? data.patient : null);
       })
       .catch(() => {});
-    return () => {
+    async function signOutPatient() {
+    await fetch("/api/patient/login", { method: "DELETE" }).catch(() => {});
+    setPatientSession(null);
+    router.replace("/patient/login");
+    router.refresh();
+  }
+
+  return () => {
       active = false;
     };
   }, [mode, pathname]);
@@ -132,17 +141,24 @@ export function AppShell({
       isActive,
     );
 
+  async function signOutPatient() {
+    await fetch("/api/patient/login", { method: "DELETE" }).catch(() => {});
+    setPatientSession(null);
+    router.replace("/patient/login");
+    router.refresh();
+  }
+
   return (
     <div className="min-h-screen bg-canvas pb-20 text-ink lg:pb-0">
       <aside
-        className={`fixed inset-y-0 left-0 z-30 flex w-[248px] flex-col border-r border-hairline bg-surface px-4 py-6 transition-transform lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-30 flex w-[248px] flex-col overflow-y-auto overscroll-contain border-r border-hairline bg-surface px-4 pb-24 pt-6 transition-transform lg:translate-x-0 lg:pb-6 ${menuOpen ? "translate-x-0" : "-translate-x-full"
           }`}
       >
         <Link
           href="/"
           onClick={() => setMenuOpen(false)}
           aria-label="MediBot home"
-          className="flex items-center gap-3 px-3"
+          className="flex shrink-0 items-center gap-3 px-3"
         >
           <Image
             src="/medibot-icon.png"
@@ -172,7 +188,14 @@ export function AppShell({
                 {group.links.map(({ href, label, icon: Icon }) => {
                   const active = isActive(href);
                   const emergency = href === "/patient/emergency";
-                  return (
+                  async function signOutPatient() {
+    await fetch("/api/patient/login", { method: "DELETE" }).catch(() => {});
+    setPatientSession(null);
+    router.replace("/patient/login");
+    router.refresh();
+  }
+
+  return (
                     <Link
                       key={href}
                       href={href}
@@ -197,7 +220,7 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className="rounded-lg border border-hairline bg-canvas p-4">
+        <div className="mt-6 shrink-0 rounded-lg border border-hairline bg-canvas p-4">
           <div className="flex items-center gap-2 text-[12px] font-semibold text-forest">
             <Activity size={15} /> Decision support
           </div>
@@ -208,7 +231,7 @@ export function AppShell({
 
         <Link
           href={mode === "admin" ? "/patient" : "/admin"}
-          className="mt-4 flex items-center justify-between rounded-full border border-hairline px-4 py-2.5 text-[12px] font-semibold text-stone transition hover:border-stone hover:bg-canvas"
+          className="mt-4 flex shrink-0 items-center justify-between rounded-full border border-hairline px-4 py-2.5 text-[12px] font-semibold text-stone transition hover:border-stone hover:bg-canvas"
         >
           <span className="flex items-center gap-2">
             {mode === "admin" ? <HeartPulse size={15} /> : <Building2 size={15} />}
@@ -252,26 +275,39 @@ export function AppShell({
               <Bell size={17} />
               <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gold" />
             </button>
-            <Link
-              href={mode === "admin" ? "/admin/login" : "/patient/login"}
-              className="flex items-center gap-2 border-l border-hairline pl-3 no-underline transition hover:opacity-80"
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-pale text-[12px] font-bold text-forest">
-                {mode === "admin" ? "AP" : patientInitials}
-              </div>
-              <span className="hidden text-[12px] font-semibold text-ink sm:block">
-                {mode === "admin"
-                  ? "Care partner"
-                  : patientSession
-                    ? patientSession.displayName
-                    : "Guest patient"}
-              </span>
-              {mode === "patient" && (
-                <span className="text-[10px] font-semibold text-forest">
-                  {patientSession ? "Switch" : "Sign in"}
+            <div className="flex items-center gap-2 border-l border-hairline pl-3">
+              <Link
+                href={mode === "admin" ? "/admin/login" : "/patient/login"}
+                className="flex items-center gap-2 no-underline transition hover:opacity-80"
+              >
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-pale text-[12px] font-bold text-forest">
+                  {mode === "admin" ? "AP" : patientInitials}
+                </div>
+                <span className="hidden text-[12px] font-semibold text-ink sm:block">
+                  {mode === "admin"
+                    ? "Care partner"
+                    : patientSession
+                      ? patientSession.displayName
+                      : "Guest patient"}
                 </span>
+                {mode === "patient" && (
+                  <span className="text-[10px] font-semibold text-forest">
+                    {patientSession ? "Switch" : "Sign in"}
+                  </span>
+                )}
+              </Link>
+              {mode === "patient" && patientSession && (
+                <button
+                  type="button"
+                  onClick={() => void signOutPatient()}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="rounded-full border border-hairline bg-surface p-1.5 text-stone transition hover:border-error hover:text-error"
+                >
+                  <LogOut size={13} />
+                </button>
               )}
-            </Link>
+            </div>
           </div>
         </header>
 
@@ -303,7 +339,14 @@ export function AppShell({
         >
           {mobileLinks.map(({ href, label, icon: Icon }) => {
             const active = isActive(href);
-            return (
+            async function signOutPatient() {
+    await fetch("/api/patient/login", { method: "DELETE" }).catch(() => {});
+    setPatientSession(null);
+    router.replace("/patient/login");
+    router.refresh();
+  }
+
+  return (
               <Link
                 key={href}
                 href={href}

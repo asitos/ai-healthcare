@@ -45,7 +45,8 @@ type PortalLoginProps = {
   apiPath: string;
   redirectHref: string;
   dashboardLabel: string;
-  altPrompt: {
+  allowAdminKey?: boolean;
+  altPrompt?: {
     label: string;
     href: string;
     linkText: string;
@@ -56,6 +57,11 @@ type PortalLoginProps = {
   presets: PortalDemoPreset[];
   extractSession: (payload: Record<string, unknown>) => ActiveSessionSummary | null;
 };
+
+function safeRedirectTarget(raw: string | null, fallback: string): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  return raw;
+}
 
 export function PortalLogin({
   portalLabel,
@@ -68,6 +74,7 @@ export function PortalLogin({
   apiPath,
   redirectHref,
   dashboardLabel,
+  allowAdminKey = false,
   altPrompt,
   demoTitle,
   demoSubtitle,
@@ -78,6 +85,8 @@ export function PortalLogin({
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [keyMode, setKeyMode] = useState(false);
+  const [adminKeyInput, setAdminKeyInput] = useState("");
   const [activeSession, setActiveSession] = useState<ActiveSessionSummary | null>(null);
   const [demoOpen, setDemoOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -95,7 +104,13 @@ export function PortalLogin({
       .catch(() => {});
   }, [apiPath, extractSession]);
 
-  async function submitCredentials(loginEmail: string, loginPassword: string) {
+  function getPostLoginHref(): string {
+    if (typeof window === "undefined") return redirectHref;
+    const rawNext = new URLSearchParams(window.location.search).get("next");
+    return safeRedirectTarget(rawNext, redirectHref);
+  }
+
+  async function submitPayload(payload: Record<string, string>) {
     setBusy(true);
     setError("");
     try {
@@ -103,18 +118,18 @@ export function PortalLogin({
         await fetch(apiPath, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+          body: JSON.stringify(payload),
         }),
-        "Invalid email or password.",
+        "Invalid credentials.",
       );
       setActiveSession(extractSession(result));
-      router.push(redirectHref);
+      router.push(getPostLoginHref());
       router.refresh();
     } catch (requestError) {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "Invalid email or password.",
+          : "Invalid credentials.",
       );
     } finally {
       setBusy(false);
@@ -123,10 +138,15 @@ export function PortalLogin({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    void submitCredentials(email, password);
+    if (keyMode) {
+      void submitPayload({ adminKey: adminKeyInput });
+    } else {
+      void submitPayload({ email, password });
+    }
   }
 
   function fillPreset(preset: PortalDemoPreset) {
+    setKeyMode(false);
     setEmail(preset.email);
     setPassword(preset.password);
     setError("");
@@ -225,29 +245,45 @@ export function PortalLogin({
           )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <label className="block text-[11px] font-semibold text-stone">
-              {emailLabel}
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder={emailPlaceholder}
-                className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-[12px] text-ink outline-none focus:border-forest"
-              />
-            </label>
+            {keyMode ? (
+              <label className="block text-[11px] font-semibold text-stone">
+                Administrator access key
+                <input
+                  type="password"
+                  required
+                  value={adminKeyInput}
+                  onChange={(event) => setAdminKeyInput(event.target.value)}
+                  placeholder="Enter configured ADMIN_KEY"
+                  className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-[12px] text-ink outline-none focus:border-forest"
+                />
+              </label>
+            ) : (
+              <>
+                <label className="block text-[11px] font-semibold text-stone">
+                  {emailLabel}
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder={emailPlaceholder}
+                    className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-[12px] text-ink outline-none focus:border-forest"
+                  />
+                </label>
 
-            <label className="block text-[11px] font-semibold text-stone">
-              Password
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Enter password"
-                className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-[12px] text-ink outline-none focus:border-forest"
-              />
-            </label>
+                <label className="block text-[11px] font-semibold text-stone">
+                  Password
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Enter password"
+                    className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-[12px] text-ink outline-none focus:border-forest"
+                  />
+                </label>
+              </>
+            )}
 
             <button
               type="submit"
@@ -260,23 +296,44 @@ export function PortalLogin({
                 </>
               ) : (
                 <>
-                  {submitLabel} <ArrowRight size={15} />
+                  {keyMode ? "Verify key & open dashboard" : submitLabel} <ArrowRight size={15} />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-6 flex items-center justify-between border-t border-line pt-4 text-[11px] text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <KeyRound size={13} /> {altPrompt.label}
-            </span>
-            <Link
-              href={altPrompt.href}
-              className="font-semibold text-forest no-underline hover:underline"
-            >
-              {altPrompt.linkText}
-            </Link>
-          </div>
+          {allowAdminKey ? (
+            <div className="mt-6 flex items-center justify-between border-t border-line pt-4 text-[11px] text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <KeyRound size={13} />
+                {keyMode ? "Using system key" : "Have an admin key?"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setKeyMode((current) => !current);
+                  setError("");
+                }}
+                className="font-semibold text-forest hover:underline"
+              >
+                {keyMode ? "Use organization login" : "Sign in with key"}
+              </button>
+            </div>
+          ) : (
+            altPrompt && (
+              <div className="mt-6 flex items-center justify-between border-t border-line pt-4 text-[11px] text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <KeyRound size={13} /> {altPrompt.label}
+                </span>
+                <Link
+                  href={altPrompt.href}
+                  className="font-semibold text-forest no-underline hover:underline"
+                >
+                  {altPrompt.linkText}
+                </Link>
+              </div>
+            )
+          )}
         </section>
       </div>
 
@@ -331,7 +388,10 @@ export function PortalLogin({
                       disabled={busy}
                       onClick={() => {
                         setDemoOpen(false);
-                        void submitCredentials(preset.email, preset.password);
+                        void submitPayload({
+                          email: preset.email,
+                          password: preset.password,
+                        });
                       }}
                       className="inline-flex items-center gap-1 rounded-full bg-forest px-2.5 py-1 text-[9px] font-semibold text-white transition hover:bg-[#185c47] disabled:opacity-50"
                     >

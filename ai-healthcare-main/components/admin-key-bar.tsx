@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import type { AdminOrgSession } from "@/lib/admin-orgs";
 import { ArrowRight, Building2, Check, KeyRound, Lock, LogOut } from "lucide-react";
@@ -15,6 +16,7 @@ export function adminAuthHeaders(key: string, json = true): HeadersInit {
 }
 
 export function useAdminKey() {
+  const router = useRouter();
   const [adminKey, setAdminKey] = useState("");
   const [orgSession, setOrgSession] = useState<AdminOrgSession | null>(null);
   const [ready, setReady] = useState(false);
@@ -53,8 +55,10 @@ export function useAdminKey() {
     if (orgSession) {
       setOrgSession(null);
       await fetch("/api/admin/login", { method: "DELETE" }).catch(() => {});
+      router.replace("/admin/login");
+      router.refresh();
     }
-  }, [orgSession]);
+  }, [orgSession, router]);
 
   return { adminKey, orgSession, ready, saveAdminKey, clearAdminKey };
 }

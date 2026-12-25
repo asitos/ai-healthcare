@@ -3,6 +3,7 @@ import {
   createOrgSessionToken,
   isAdminConfigured,
   readOrgSession,
+  verifyAdminAccessKey,
   verifyOrgCredentials,
 } from "@/lib/admin-auth";
 import { buildSessionCookie } from "@/lib/session-token";
@@ -36,12 +37,24 @@ export async function POST(request: Request) {
     );
   }
 
-  const email = typeof body.email === "string" ? body.email : "";
-  const password = typeof body.password === "string" ? body.password : "";
-  const org = verifyOrgCredentials(email, password);
+  const adminKeyInput =
+    typeof body.adminKey === "string" ? body.adminKey : null;
+  const org =
+    adminKeyInput !== null
+      ? verifyAdminAccessKey(adminKeyInput)
+      : verifyOrgCredentials(
+          typeof body.email === "string" ? body.email : "",
+          typeof body.password === "string" ? body.password : "",
+        );
+
   if (!org) {
     return Response.json(
-      { error: "Invalid organization email or password." },
+      {
+        error:
+          adminKeyInput !== null
+            ? "Invalid administrator access key."
+            : "Invalid organization email or password.",
+      },
       { status: 401 },
     );
   }

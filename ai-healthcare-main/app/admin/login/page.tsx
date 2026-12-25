@@ -32,11 +32,7 @@ export default function AdminLoginPage() {
       apiPath="/api/admin/login"
       redirectHref="/admin"
       dashboardLabel="Dashboard"
-      altPrompt={{
-        label: "Have an admin key?",
-        href: "/admin",
-        linkText: "Open admin key view →",
-      }}
+      allowAdminKey
       demoTitle="Demo hospital logins"
       demoSubtitle="Select a preset account to fill or sign in"
       iconKind="org"

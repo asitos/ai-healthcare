@@ -33,9 +33,9 @@ export default function PatientLoginPage() {
       redirectHref="/patient"
       dashboardLabel="Workspace"
       altPrompt={{
-        label: "Prefer browsing without signing in?",
-        href: "/patient",
-        linkText: "Continue as guest →",
+        label: "Need urgent guidance now?",
+        href: "/patient/emergency",
+        linkText: "Open emergency contacts →",
       }}
       demoTitle="Demo patient logins"
       demoSubtitle="Select a preset account to fill or sign in"
