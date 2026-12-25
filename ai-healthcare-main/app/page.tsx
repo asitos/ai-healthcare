@@ -102,6 +102,12 @@ export default function Home() {
             How it works
           </a>
           <Link
+            href="/kiosk"
+            className="hidden text-stone transition hover:text-ink sm:block"
+          >
+            Kiosk
+          </Link>
+          <Link
             href="/patient/login"
             className="hidden text-stone transition hover:text-ink sm:block"
           >
@@ -337,6 +343,32 @@ export default function Home() {
         </Link>
       </section>
 
+      <section className="relative z-10 mx-auto max-w-[1240px] px-5 pb-12 md:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-hairline bg-surface/95 p-4 shadow-card backdrop-blur-[2px] sm:p-5">
+          <div className="flex items-center gap-4">
+            <Image
+              src="/medibot-proto.png"
+              alt="MediBot hospital lobby kiosk"
+              width={88}
+              height={83}
+              className="h-16 w-16 shrink-0 rounded-xl border border-hairline object-cover sm:h-[72px] sm:w-[76px]"
+            />
+            <div>
+              <p className="text-[13px] font-semibold text-ink">MediBot Kiosk</p>
+              <p className="mt-0.5 text-[12px] text-stone">
+                Lobby touchscreen unit for hospitals with Hindi and English voice guidance.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/kiosk"
+            className="inline-flex items-center gap-2 rounded-full border border-stone bg-canvas px-4 py-2 text-[12px] font-semibold text-stone no-underline transition hover:bg-stone hover:text-on-stone"
+          >
+            Explore Kiosk <ArrowRight size={14} />
+          </Link>
+        </div>
+      </section>
+
       <footer className="relative z-10 border-t border-hairline/60 bg-ink-band-soft/85 text-on-dark backdrop-blur-[2px]">
         <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-5 pb-20 pt-8 text-caption text-mute md:flex-row md:items-center md:justify-between md:px-8 md:pb-8 md:pr-36">
           <div className="flex items-center gap-3">
@@ -346,6 +378,9 @@ export default function Home() {
             <span>· India · English / हिन्दी</span>
           </div>
           <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/kiosk" className="no-underline transition hover:text-on-dark">
+              Kiosk
+            </Link>
             <Link href="/patient/discovery" className="no-underline transition hover:text-on-dark">
               Discovery
             </Link>
