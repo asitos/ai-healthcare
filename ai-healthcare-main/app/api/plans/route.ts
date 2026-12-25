@@ -3,6 +3,7 @@ import { getDatabase } from "@/lib/database";
 import { getCities, getTreatments } from "@/lib/healthcare";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 type PlanRow = {
   id: string;

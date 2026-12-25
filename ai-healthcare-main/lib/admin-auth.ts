@@ -1,9 +1,9 @@
 export function requireAdminKey(request: Request): Response | null {
-  const expectedKey = process.env.ADMIN_API_KEY;
+  const expectedKey = process.env.ADMIN_KEY || process.env.ADMIN_API_KEY;
   if (!expectedKey) {
     if (process.env.NODE_ENV !== "production") return null;
     return Response.json(
-      { error: "Administrator endpoints are disabled until ADMIN_API_KEY is configured." },
+      { error: "Administrator endpoints are disabled until ADMIN_KEY is configured." },
       { status: 503 },
     );
   }

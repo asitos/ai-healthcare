@@ -5,6 +5,7 @@ import { safeJsonParse } from "@/lib/json";
 import type { HospitalCategory, RoomType } from "@/lib/types";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const serviceOptions = [
   "Emergency",

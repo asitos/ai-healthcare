@@ -5,6 +5,7 @@ import {
 } from "@/lib/healthcare";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const validEventTypes: FacilityEventType[] = ["view", "compare", "estimate"];
 

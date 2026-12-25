@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getDatabase } from "@/lib/database";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const kinds = ["Consultation", "Test", "Medicine", "Procedure", "Other"] as const;
 type ExpenseKind = (typeof kinds)[number];

@@ -2,6 +2,7 @@ import { getDatabase } from "@/lib/database";
 import { requireAdminKey } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const enquiryStatuses = ["New", "Contacted", "Scheduled", "Closed"] as const;
 type EnquiryStatus = (typeof enquiryStatuses)[number];

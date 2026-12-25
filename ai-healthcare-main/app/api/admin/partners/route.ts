@@ -8,6 +8,7 @@ import {
 import type { PartnerType } from "@/lib/types";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const validTypes: PartnerType[] = ["lab", "pharmacy", "service"];
 const validPriceTiers = ["Budget", "Standard", "Mid-range", "Premium"];

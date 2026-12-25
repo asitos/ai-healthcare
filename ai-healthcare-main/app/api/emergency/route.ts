@@ -2,6 +2,7 @@ import { listFacilities } from "@/lib/healthcare";
 import dataset from "@/data/healthcare.json";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const cityName = new URL(request.url).searchParams.get("city");

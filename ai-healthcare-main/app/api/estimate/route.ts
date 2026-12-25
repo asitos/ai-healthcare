@@ -6,6 +6,7 @@ import {
 import type { HospitalCategory, RoomType } from "@/lib/types";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const roomTypes: RoomType[] = ["General", "Semi-private", "Private"];
 
