@@ -23,8 +23,18 @@ export function getDatabase(): DatabaseSync {
   return connection;
 }
 
-function runMigrations(_db: DatabaseSync): void {
-  // Idempotent column migrations for pre-existing local SQLite databases live here.
+function runMigrations(db: DatabaseSync): void {
+  // Ensure newly added tables exist when reusing an active local SQLite handle.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS facility_events (
+      id TEXT PRIMARY KEY,
+      hospital_id TEXT NOT NULL REFERENCES hospitals(id),
+      event_type TEXT NOT NULL CHECK (event_type IN ('view', 'compare', 'estimate')),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS facility_events_hospital_idx ON facility_events(hospital_id);
+    CREATE INDEX IF NOT EXISTS facility_events_type_idx ON facility_events(event_type);
+  `);
 }
 
 function syncHospitals(db: DatabaseSync): void {

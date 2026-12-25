@@ -1,4 +1,9 @@
-import { estimateCost, getTreatments, listFacilities } from "@/lib/healthcare";
+import {
+  estimateCost,
+  getTreatments,
+  listFacilities,
+  recordFacilityEvents,
+} from "@/lib/healthcare";
 
 export const runtime = "nodejs";
 
@@ -51,10 +56,17 @@ export async function GET(request: Request) {
       ],
     };
   });
+  const results = ranked
+    .filter((item) => item !== null)
+    .sort((a, b) => b.score - a.score);
+  recordFacilityEvents(
+    results.map((item) => item.id),
+    "compare",
+  );
   return Response.json({
     treatment: getTreatments().find((treatment) => treatment.id === treatmentId),
     city,
     scoring: "40% facility rating, 30% estimated affordability, 15% specialty fit, 15% listed availability.",
-    facilities: ranked.filter((item) => item !== null).sort((a, b) => b.score - a.score),
+    facilities: results,
   });
 }

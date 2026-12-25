@@ -1,4 +1,8 @@
-import { estimateCost, getCategoryOptions } from "@/lib/healthcare";
+import {
+  estimateCost,
+  getCategoryOptions,
+  recordFacilityEvents,
+} from "@/lib/healthcare";
 import type { HospitalCategory, RoomType } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -33,6 +37,9 @@ export async function POST(request: Request) {
   });
   if (!estimate) {
     return Response.json({ error: "Treatment or city was not found." }, { status: 404 });
+  }
+  if (hospitalId) {
+    recordFacilityEvents([hospitalId], "estimate");
   }
   return Response.json(estimate);
 }

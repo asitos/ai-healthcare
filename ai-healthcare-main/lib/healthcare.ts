@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { getDatabase } from "@/lib/database";
 import type {
   City,
@@ -232,4 +233,27 @@ export function setPricingMultiplier(
 
 export function getCategoryOptions(): HospitalCategory[] {
   return ["Government", "Charitable", "Mid-tier Private", "Corporate"];
+}
+
+export type FacilityEventType = "view" | "compare" | "estimate";
+
+export function recordFacilityEvents(
+  hospitalIds: string[],
+  eventType: FacilityEventType,
+): void {
+  if (hospitalIds.length === 0) return;
+  const db = getDatabase();
+  const insert = db.prepare(
+    "INSERT INTO facility_events (id, hospital_id, event_type) VALUES (?, ?, ?)",
+  );
+  db.exec("BEGIN");
+  try {
+    for (const hospitalId of hospitalIds) {
+      insert.run(randomUUID(), hospitalId, eventType);
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }

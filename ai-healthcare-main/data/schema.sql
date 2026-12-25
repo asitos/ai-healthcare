@@ -83,9 +83,18 @@ CREATE TABLE IF NOT EXISTS enquiries (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS facility_events (
+  id TEXT PRIMARY KEY,
+  hospital_id TEXT NOT NULL REFERENCES hospitals(id),
+  event_type TEXT NOT NULL CHECK (event_type IN ('view', 'compare', 'estimate')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS hospitals_city_idx ON hospitals(city);
 CREATE INDEX IF NOT EXISTS hospitals_category_idx ON hospitals(category);
 CREATE INDEX IF NOT EXISTS doctors_hospital_idx ON doctors(hospital_id);
 CREATE INDEX IF NOT EXISTS plan_expenses_plan_idx ON plan_expenses(plan_id);
 CREATE INDEX IF NOT EXISTS enquiries_hospital_idx ON enquiries(hospital_id);
 CREATE INDEX IF NOT EXISTS enquiries_status_idx ON enquiries(status);
+CREATE INDEX IF NOT EXISTS facility_events_hospital_idx ON facility_events(hospital_id);
+CREATE INDEX IF NOT EXISTS facility_events_type_idx ON facility_events(event_type);

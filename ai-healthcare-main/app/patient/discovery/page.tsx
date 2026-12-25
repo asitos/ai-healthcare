@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { EnquiryModal, type EnquiryTarget } from "@/components/enquiry-modal";
 import { readJson } from "@/lib/json";
@@ -72,6 +72,17 @@ export default function DiscoveryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [enquiryTarget, setEnquiryTarget] = useState<EnquiryTarget | null>(null);
+  const viewedFacilitiesRef = useRef(new Set<string>());
+
+  function recordView(hospitalId: string) {
+    if (viewedFacilitiesRef.current.has(hospitalId)) return;
+    viewedFacilitiesRef.current.add(hospitalId);
+    void fetch("/api/analytics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hospitalId, eventType: "view" }),
+    }).catch(() => {});
+  }
 
   useEffect(() => {
     fetch("/api/healthcare")
@@ -266,7 +277,11 @@ export default function DiscoveryPage() {
           {directoryView === "facilities" ? (
           <div className="grid gap-3 md:grid-cols-2">
             {visibleFacilities.map((facility) => (
-              <article key={facility.id} className="rounded-2xl border border-line bg-white p-4 shadow-card transition hover:border-[#c5dace]">
+              <article
+                key={facility.id}
+                onClick={() => recordView(facility.id)}
+                className="rounded-2xl border border-line bg-white p-4 shadow-card transition hover:border-[#c5dace]"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f0f5f2] text-forest"><Building2 size={17} /></span>
@@ -290,7 +305,11 @@ export default function DiscoveryPage() {
                     {facility.distanceKm !== undefined && <span className="flex items-center gap-1 text-[9px] font-medium text-muted"><Navigation size={11} /> {facility.distanceKm.toFixed(1)} km</span>}
                     <button
                       type="button"
-                      onClick={() => setEnquiryTarget({ id: facility.id, name: facility.name, city: facility.city })}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        recordView(facility.id);
+                        setEnquiryTarget({ id: facility.id, name: facility.name, city: facility.city });
+                      }}
                       className="rounded-full border border-stone px-3 py-1 text-[10px] font-semibold text-stone transition hover:bg-stone hover:text-on-stone"
                     >
                       Request callback
