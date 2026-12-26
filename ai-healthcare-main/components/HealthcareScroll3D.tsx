@@ -24,6 +24,7 @@ export const DNA_ANIMATION_CONFIG = {
   rotation: {
     startY: 0,
     endY: Math.PI * 1.5,
+    idleSpeedRadPerSec: 0.14,
   },
   camera: {
     fov: 36,
@@ -165,6 +166,8 @@ export default function HealthcareScroll3D() {
     );
     const spinGroup = new THREE.Group();
     spinGroup.rotation.y = DNA_ANIMATION_CONFIG.rotation.startY;
+    const idleSpinGroup = new THREE.Group();
+    spinGroup.add(idleSpinGroup);
     tiltGroup.add(spinGroup);
     scene.add(tiltGroup);
 
@@ -249,6 +252,17 @@ export default function HealthcareScroll3D() {
     }, container);
 
     let disposed = false;
+    const onIdleTick = (_time: number, deltaMs: number) => {
+      if (disposed || prefersReducedMotion) return;
+      const dtSec = Math.min(deltaMs, 50) * 0.001;
+      idleSpinGroup.rotation.y +=
+        dtSec * DNA_ANIMATION_CONFIG.rotation.idleSpeedRadPerSec;
+      renderScene();
+    };
+    if (!prefersReducedMotion) {
+      gsap.ticker.add(onIdleTick);
+    }
+
     const loader = new GLTFLoader();
     loader.load(
       DNA_ANIMATION_CONFIG.modelPath,
@@ -296,7 +310,7 @@ export default function HealthcareScroll3D() {
         modelPivot.scale.setScalar(scale);
         modelPivot.position.sub(center.multiplyScalar(scale));
 
-        spinGroup.add(modelPivot);
+        idleSpinGroup.add(modelPivot);
         ScrollTrigger.refresh();
         renderScene();
       },
@@ -306,6 +320,7 @@ export default function HealthcareScroll3D() {
 
     return () => {
       disposed = true;
+      gsap.ticker.remove(onIdleTick);
       ctx.revert();
       resizeObserver.disconnect();
       envTarget.dispose();
